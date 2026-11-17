@@ -39,13 +39,14 @@ A pipeline from collection to deployment:
 | Stage | Result |
 |---|---|
 | v1 — SFT + LUPI | **80.9%** play/pass accuracy ([preprint](https://doi.org/10.5281/zenodo.23828678)) |
-| Stage 1 — diagnosis | **Argmax collapse**: a supervised top-1 policy wins only 44% of games; sampling from a candidate set recovers 62–66% |
+| Stage 1 — diagnosis | **Argmax collapse**: a supervised top-1 policy wins only 44% of games; sampling from a candidate set recovers 62–66%. **⚠️ 44% / 66% is a 11-01 old-caliber figure (100 games each, mixed paths, median rounds not fully logged), not yet re-measured under this repo's protocol — must not be cited as a core conclusion.** See [§6/§7.4](docs/results/结论修订与目标说明.md) |
 | Stage 2 — DQN RL | v6 **48.0%** vs a hand-written rule AI's 46.7% |
 | M1b — discard ablation | **Architectural negative result**, closed: three root causes + three reusable assets |
 | M1 — interface screening | Per-interface single-variable route falsified; **goal kept**, implementation moved to be an M2 precondition |
 | M2 — closed | MC return + minimal self-play loop; **training-level negative result** (exit criterion not met; the four-layer defect sequence is documented) |
 | M3 — closed | Equivalent-candidate folding + two 100k-game runs; **one-stage negative result** (below) |
 | M4 — closed | Training-side test bed: positive control for the ruler, Connect-4 pipeline check → **methodology / diagnostics document**, [M4 results](docs/results/训练结果-M4-训练侧验收床与方向重估.md) |
+| P16–P52 — action space | **`legacy` absolute win rates void** (single-target cards could resolve on multiple targets: −25.3pt); `legal` re-anchor in place; **target selection is the one large lever found** (span 23.1pt, `L3` −20.1 / `L4` +3.0); 5 no-op arms caught → [P16–P52 results](docs/results/训练结果-P16至P52-动作空间扩展与目标维度.md) |
 | Next stage | **Continue within Sanguosha**: full rule set integration / human game records / self-play under the full rule set. None of these three has been trained; none is a negative result |
 
 **The honest reading of Stage 2:** diff −1.3pt, 95% CI [−7.7, +5.1], t = −0.41 — **statistically indistinguishable, not a win over the rule AI**.
@@ -60,7 +61,7 @@ A pipeline from collection to deployment:
 
 See [conclusions and goal statement (§8 is current)](docs/results/结论修订与目标说明.md), [R3 §17–27](docs/results/训练结果-阶段2-进步曲线与尺子校准-R3.md), and the [M3 folding-layer and signal-density diagnostic chain](docs/results/训练结果-M3-折叠层与信号密度诊断链.md).
 
-> Every win rate in this repo follows the [evaluation protocol](docs/protocol/评估协议-标准.md): paired same-deal runs, argmax, six mandatory fields, A/A check. **43** measurement pitfalls have been caught, each of which once invalidated a conclusion: 14 from Stage 2 ([six pitfalls](docs/protocol/评估协议-六个陷阱.md) + [stage-2 additions](docs/protocol/评估协议-阶段2补充陷阱.md)), 13 from M3 ([§7](docs/results/训练结果-M3-折叠层与信号密度诊断链.md)), 6 from the v3 rerun ([§10.5](docs/results/训练结果-M3-折叠层与信号密度诊断链.md)), and 10 from M4 ([§9](docs/results/训练结果-M4-训练侧验收床与方向重估.md)).
+> Every win rate in this repo follows the [evaluation protocol](docs/protocol/评估协议-标准.md): paired same-deal runs, argmax, six mandatory fields, A/A check. **55** measurement pitfalls have been caught, each of which once invalidated a conclusion: 14 from Stage 2 ([six pitfalls](docs/protocol/评估协议-六个陷阱.md) + [stage-2 additions](docs/protocol/评估协议-阶段2补充陷阱.md)), 13 from M3 ([§7](docs/results/训练结果-M3-折叠层与信号密度诊断链.md)), 6 from the v3 rerun ([§10.5](docs/results/训练结果-M3-折叠层与信号密度诊断链.md)), 10 from M4 ([§9](docs/results/训练结果-M4-训练侧验收床与方向重估.md)), and 12 from P16–P52 ([§9](docs/results/训练结果-P16至P52-动作空间扩展与目标维度.md)).
 
 ## Results
 
