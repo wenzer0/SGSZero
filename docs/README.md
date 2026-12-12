@@ -1,76 +1,107 @@
-# Documentation index
+# 文档索引
 
-> The project has a lot of documents; this page groups them by **purpose**. If you cannot find something, start here.
+> 本仓库公开的是**研究过程与结论**，训练/评估代码将在训练目标定型并跑通部署一致性检查后补充。
+> 目前 `clone` 下来**跑不通训练**——这一点是已知的，见文末说明。
+> 结果文档已更新至 2026-11-29（**P119–P126 尺子校准 / Q1 信号 / 真引擎工程**；此前为 2026-11-26 P101–P106 Q2 信号探针收口、2026-11-23 P53–P112 真引擎环境可达性、2026-11-17 P16–P52 动作空间扩展 + `legacy` 胜率作废 / `legal` 重锚 / 目标维度 23.1pt 杠杆）。
 
----
+**先读这几份：**
 
-## Read these three first
-
-| Document | When to read it |
+| 文档 | 为什么先读 |
 |---|---|
-| [stage1-conclusion-argmax-collapse.md](stage1-conclusion-argmax-collapse.md) | **Most important.** Explains why an 80.9%-accurate model cannot win |
-| [deployment-consistency-checklist.md](deployment-consistency-checklist.md) | Run before every deployment. Prevents train/deploy mismatch |
-| [`../experiments/`](../experiments/) (stage-2 plan) | How stage 2 is done |
+| [P119–P126 尺子校准 / Q1 信号 / 真引擎工程](results/训练结果-P119至P126-尺子校准与真引擎工程.md) | **最新一档（2026-11-29）**：binglin 尺子污染（第3轮地主活即胜，31/120）、Python 载体七变量走完未检出方向（干净证据 Rule−actor +29.2pt）、Q1 数据监督信号正面（0.456 vs 0.277，必要非充分）、CDP 工程门禁通过、真引擎同载体基线 0.619 带完成率缺陷。严格区分 Python 载体与真引擎，禁止跨载体比胜率 |
+| [P101–P106 Q2 信号探针收口](results/训练结果-P101至P106-Q2信号探针收口.md) | **2026-11-26**：四载体 Q2 均未检出「策略选择→胜负」信号、各带严格范围；P106 三要素齐备 loss 降而胜率不升 → 表示假说排除。**未检出 ≠ 不存在**，不是项目失败 |
+| [P53–P112 真引擎环境可达性](results/训练结果-P53至P112-真引擎环境可达性.md) | **2026-11-23**：headless 驱动真引擎、Q1 接口牌级因果 0.89、配对采样可行、候选首尾扰动负结果；该档明确 Q2 信号可学性当时仍未测 |
+| [结论修订与目标说明](results/结论修订与目标说明.md) | **第 11 节（2026-11-17）最新**：`legacy` 绝对胜率全部作废、`legal` 重锚、状态表更正、`P48` 模仿缺口撤回；第 10 节是 11-13 状态更正；上方 1–9 节保留原貌 |
+| [P16–P52 动作空间扩展与目标维度](results/训练结果-P16至P52-动作空间扩展与目标维度.md) | **最新一档**：单目标牌多目标结算缺陷（−25.3pt）、目标选择 23.1pt 杠杆、5 次空臂复发史、槽位错位、CV 门撤回、新增 12 条陷阱 |
+| [M4 训练侧验收床与方向重估](results/训练结果-M4-训练侧验收床与方向重估.md) | 尺子阳性对照、Connect-4 管线体检、监督通路健全性、「设计者给无分岔局面写答案」元模式、新增 10 条陷阱、方向撤回 |
+| [M3 折叠层与信号密度诊断链](results/训练结果-M3-折叠层与信号密度诊断链.md) | M3 一档完整判定链：折叠层、两轮长跑、35000 局锚点、诊断链、13 条新增陷阱 |
+| [评估协议-标准](protocol/评估协议-标准.md) | 所有胜率数字的口径，六项必报 |
+| [评估协议-六个陷阱](protocol/评估协议-六个陷阱.md) | 11/02–11/05 的 6 个坑 |
+| [评估协议-阶段2补充陷阱](protocol/评估协议-阶段2补充陷阱.md) | 11/06–11/07 的 8 个坑（跨代换牌、护栏自比、符号/无界、锚构造错位、门控丢负样本等）；改训练目标前必读 |
 
 ---
 
-## Documents in this folder
+## 按用途分类
 
-| File | Content | Status |
-|---|---|---|
-| [stage1-conclusion-argmax-collapse.md](stage1-conclusion-argmax-collapse.md) | Stage 1 conclusion: argmax collapses whole-game win rate to 44%, below the 50% random baseline | finalised |
-| [conclusion-revisions-and-goals.md](conclusion-revisions-and-goals.md) | Revisions to earlier directional judgements + the project goal statement (supersedes parts of the stage-2 plan) | **read before any result document** |
-| [training-report-main.md](training-report-main.md) | Main training report: goal, criterion chain, whole-series reading table, key conclusions, failure-lesson index | overview |
-| [training-report-sub-P1-to-P13.md](training-report-sub-P1-to-P13.md) | Per-generation detail for P1-P13: configuration, readings, verdict, artefacts | detail |
-| [evaluation-protocol-stage2-pitfalls.md](evaluation-protocol-stage2-pitfalls.md) | Eight evaluation pitfalls added in stage 2 (cross-generation deal changes, guardrails compared with themselves, sign/unboundedness, anchor mis-construction, ...) | protocol |
-| [deployment-consistency-checklist.md](deployment-consistency-checklist.md) | The 8-item pre-deployment checklist + the two known bug cases | protocol |
-| [engine-can-use-completeness.md](engine-can-use-completeness.md) | Which cards have a complete `can_use` precondition check, and which are still missing | reference |
-| [skill-type-abstraction-design.md](skill-type-abstraction-design.md) | Design notes for encoding skills as type + parameters, to scale to 500 generals | idea stage, not implemented |
+### 结果（按时间，保留原貌不回改）
 
----
-
-## Figures and data
-
-| File | Content |
+| 文档 | 内容 |
 |---|---|
-| `figures/architecture.png` / `.pdf` | Pipeline architecture figure (for the paper) |
-| `figures/argmax_collapse.png` | Four-trend figure: win rate and median rounds versus top-N (for the paper) |
-| `figures/argmax_collapse.csv` | Raw data behind that figure |
-| `figures/plot_argmax.py` | Plotting script (re-runs on new data) |
-| `figures/plot_arch.py` | Architecture figure script |
+| [阶段 1 最终定性](results/训练结果-阶段1-最终定性.md) | 四趋势实验、四条排除、argmax 塌陷的定性 |
+| [阶段 1 结论](results/阶段1-结论-argmax塌陷.md) | 完整推理链与图示 |
+| [阶段 2 RL 迭代日志](results/训练结果-阶段2-RL迭代日志.md) | v1→v6 每次迭代的目的、根因、结果 |
+| [阶段 2 pass 动作 R2 完整记录](results/训练结果-阶段2-pass动作-R2-完整记录.md) | pass 验证全过程（+7.3pt 配对显著） |
+| [阶段 2 进步曲线与尺子校准 R3](results/训练结果-阶段2-进步曲线与尺子校准-R3.md) | 统一 argmax 口径下的最终曲线 + **第十七至二十七节：M1b 十轮消融、M1 接口筛选、M2 框架切换与实现缺陷序列** |
+| [M3 折叠层与信号密度诊断链](results/训练结果-M3-折叠层与信号密度诊断链.md) | **独立一档 · 全链**：三次同根与候选侧审计、折叠层、两轮 10 万局与三次早停、35000 局反事实主尺、诊断 A/B 与补测、接口普查、环境预研三步、**第 7 节 13 条陷阱**；**第 10 节：v3 反事实重跑三层注入缺陷、定案措辞、再新增 6 条陷阱**（该节「换载体方向」已被第 10 节更正撤回） |
+| [M4 训练侧验收床与方向重估](results/训练结果-M4-训练侧验收床与方向重估.md) | **2026-11-13**：杠杆上界作废、零分布校准、准入门槛脚本、Connect-4 阳性对照与端到端验收、能力分解 S/R、最小健全性检验、收床、**方向更正（换研究对象撤回 / 完整规则集未测）**、新增 10 条陷阱（累计 43） |
+| [P16–P52 动作空间扩展与目标维度](results/训练结果-P16至P52-动作空间扩展与目标维度.md) | **2026-11-15 ~ 11-17**：表示层 60→451→459→624、45 槽真实构成（33 槽是确定性掩码）、**单目标牌多目标结算缺陷**、目标选择 5 臂（`L3` −20.1 / `L4` +3.0）、5 次空臂复发史、槽位错位、`P48` 模仿缺口撤回、**12 条新增陷阱（累计 55）** |
+| [P101–P106 Q2 信号探针收口](results/训练结果-P101至P106-Q2信号探针收口.md) | **2026-11-24 ~ 11-26**：Python 简化斗地主载体上 Q2 正面探针到收口 —— 线性探针 / MLP 自对弈 / GRU 表示 / 50 万局规模 / 价值诊断 / V 贪心 / DouZero 三要素决定性训练；**四载体统一结论「学到预测 return、没学到控制动作」**，P106 loss −0.055 而胜率不升、表示假说排除；**累计约 23 条新增陷阱（累计约 98）** |
+| [P53–P112 真引擎环境可达性](results/训练结果-P53至P112-真引擎环境可达性.md) | **2026-11-18 ~ 11-23**：headless CDP 驱动真实无名杀（不移植/不重写）、L0 吞吐与 gym、联机线与同局双座双止损、**Q1 接口双臂验证（对照臂基线成立 + 因果臂命中率 0.89）**、固定种子配对采样、**候选首尾扰动负结果（非 tie 1/56、异类 0/30）**、三层结论（可达性成立/信号存在性弱证据/方向可学性未测）、**约 20 条新增陷阱（累计约 75）** |
+| [P119–P126 尺子校准 / Q1 信号 / 真引擎工程](results/训练结果-P119至P126-尺子校准与真引擎工程.md) | **2026-11-28 ~ 11-29**：binglin 第3轮强制判胜尺子污染与 normal 重锚、对手课程/shaping/oracle/P106-normal 四档范围负结果、干净证据 Rule−actor +29.2pt（载体有空间）、Q1 数据 state→AI 选择可预测（k=50，0.456 vs 0.277，必要非充分）、BC+RL 工程中断、CDP 稳定性门禁通过、真引擎同载体 RuleAI 基线 0.619（完成率缺陷，临时参考）、**认领 131–135** |
+
+> R3 末尾的方向性判断已有修订，见「结论修订与目标说明」第 2、7 节；M2/M3 状态以第 8 节为准。
+> 结果文档按时间保留原貌，不回改；后续修订一律另加说明。
+
+### 评估协议
+
+- [六个陷阱](protocol/评估协议-六个陷阱.md)（6 条）
+- [阶段 2 补充陷阱](protocol/评估协议-阶段2补充陷阱.md)（8 条）
+- [M3 结果文档第 7 节](results/训练结果-M3-折叠层与信号密度诊断链.md)（新增 13 条：跨 head 分母、趋势缺绝对下限、点估计冒充 CI 上界、3 次 rollout 噪声标签等）
+- [P16–P52 结果文档第 9 节](results/训练结果-P16至P52-动作空间扩展与目标维度.md)（新增 12 条：空臂无改变率、`logits>0` 当阈值、标签在对局后算、切片漏加偏移、列置换当打乱、`N=300` 做双 seed 论证、槽位错位、MSE 拟合 one-hot 等）
+- [P101–P106 结果文档第 2 节](results/训练结果-P101至P106-Q2信号探针收口.md)（新增约 23 条：`没测到≠测不到`、同初始化基线、配对四格须落盘、每 ckpt eval 单独落盘、完成率≠可用信号率≠决策差异率、砍动作空间换 done、argmax tie-break 伪影、共享 rng 污染配对、手算预聚合不算产物、日志同源等）
+- [P53–P112 结果文档第 7 节](results/训练结果-P53至P112-真引擎环境可达性.md)（新增约 20 条：2 步空局冒充整局、日志同源串档、`reason=-` 是成功分支、`reason=ok` 兜底标签、手算矩阵冒充产物、砍动作空间换 done、空 auto 对照、candN=1 退化配对、手牌顺序投影当策略动作、非 tie 靠多跑攒等）
+- [标准 v1](protocol/评估协议-标准.md)
+- [部署一致性检查清单](部署一致性检查清单.md)
+
+### 图表
+
+| 文件 | 用途 |
+|---|---|
+| `figures/architecture.pdf` / `.png` | 训练/部署双头架构（论文图 1，PDF 进 LaTeX） |
+| `figures/argmax_collapse.png` / `.csv` | 四趋势（论文图 2） |
+| `figures/plot_arch.py` / `plot_argmax.py` | 绘图脚本，可复现 |
+
+### 方案与技术参考（早期）
+
+- [三国杀小模型自对弈训练方案](三国杀小模型自对弈训练方案.md)
+- [三国杀自对弈工程落地设计](三国杀自对弈工程落地设计.md)
+
+### 论文
+
+- `paper/main.tex` / `main.pdf` — **v1**（任务 A + LUPI，80.9%，已发）
+- `paper/v2-methods-outline.md` — **v2 当前骨架**（2026-11-10 更新，方法学主线，正文未写）
+- `paper/v2-outline.md` — 2026-11-02 的**历史骨架，已标注作废**，方法节与叙事结论均过时
+
+> v2 的主贡献已扩为四条：「现象拆解 + 可复现评估协议 + 架构级负结果 +
+> 等价候选折叠与信号密度诊断链」，不再是「发现塌陷 → RL 修好」。
+> 理由见 v2-methods-outline.md 第 0 节、结论修订与目标说明第 10.4 节。
+> **当前能产出的是方法学 / 负结果论文**，且所有负结果的适用范围必须写
+> 「简化 2v1 载体」，**禁止写「三国杀 AI 做不成」「三国杀环境无策略空间」**；
+> 「训练出更强 AI」的正面结果论文需等项目级尝试（完整规则集 / 真人谱 /
+> 完整规则下自对弈）出读数。
 
 ---
 
-## Recommended reading order
-
-**If you are new here (or you come back in three months):**
+## 阅读顺序
 
 ```
-1. docs/stage1-conclusion-argmax-collapse.md   <- where the project stands, and why
-2. docs/conclusion-revisions-and-goals.md      <- which earlier judgements were withdrawn, and the route
-3. docs/training-report-main.md                <- the whole-series reading table
-4. docs/training-report-sub-P1-to-P13.md       <- per-generation detail and artefacts
-5. docs/evaluation-protocol-stage2-pitfalls.md <- how not to fool yourself when reading numbers
+新人        → 结论修订第 10 节（方向更正）→ M4 第 8、10 节 → M3 第 10 节 → 六个陷阱 → R3
+想复现评估  → 评估协议-标准 → 两份陷阱 → M3 第 7、10.5 节 → M4 第 9 节（口径声明）
+想接着做    → 结论修订第 10.3 节（题目内三条路径）→ M4 第 7 节（两条硬约束）
+想写论文    → v2-methods-outline.md 第 0 节（定位）→ 结论修订第 10.4 节（叙事边界）
 ```
 
 ---
 
-## Where things live
+## 当前仓库的已知缺口
 
-| Location | Content |
-|---|---|
-| `../experiments/` | Plans (what we intend to do) and results (what came out), kept as a chronological log |
-| `docs/` | Conclusions, checklists, protocols and design notes that stay valid long-term |
-| `docs/figures/` | Figures and their raw data |
+```
+✗ 没有 engine/（无名杀规则引擎移植）
+✗ 没有 src/（tokenizer / 训练 / 评估代码）
+✗ 没有 checkpoint
+→ 公开仓库目前只有数据采集脚本、方案文档、图表与全部结果文档
+```
 
-**Plans and results are kept apart because a plan gets overturned while a result does not.**
+**这些会在训练目标定型并跑通部署一致性检查后补齐。** 现在推代码会很快过期：下一档在三国杀题目内接入完整规则集，训练侧代码仍在变。
 
----
-
-## Note on filenames
-
-This folder was previously written in Chinese. The documents above are the English editions, and their file names were changed to the names shown in the tables. Cross-references inside these documents were updated to the new names; the eight previous file names are listed in the repository history. Some documents still refer to the R3 main document, the stage-2 planning notes and the earlier protocol note, which live under `../experiments/` and are not part of this folder.
-
----
-
-*Last updated: 2026-11-02 (content) / English edition 2026-12.*
+**当前状态速览**：M2、M3 一档、「改信号来源」起点均已收口；10 万局系列停止、不 resume；「改信号来源」起点的收口因三层注入缺陷**已作废**（M3 一档主尺不受影响）。M4 完成训练侧验收床并收床。**P16–P52 完成动作空间扩展与「打谁」维度补全**：`legacy` 绝对胜率全部作废（单目标牌可多目标结算，−25.3pt）、`legal` 重锚建立（`prior 37.1/35.4`、`BC+A1+L1 40.4/38.2`）、目标选择是唯一测出的大杠杆（跨度 23.1pt，`L3` −20.1 / `L4` +3.0），但学习净增量仍为 0（`+0.70/+0.80`，CI 含 0）。**P53–P112 转到真引擎**：headless 驱动真实无名杀（不移植/不重写），**Q1 环境可达性达成**（策略动作提交 + 完整局、牌级因果命中率 0.89、固定种子配对采样可行）；联机线与同局双座两条支线带范围止损；候选首尾（手牌顺序）扰动下 return 无方向（非 tie 1/56、异类 0/30）—— **该负结果仅限此扰动口径**。三层严格分开：可达性成立 / 信号存在性仅弱证据 / 方向可学性当时未测。**P101–P106 把 Q2 在 Python 简化斗地主载体上正面测到收口**：四载体（线性 / MLP / GRU / DouZero 三要素 10 万局）均未检出「策略选择→胜负」信号，统一读法「学到预测 return、没学到控制动作」，P106 loss 降而胜率不升 → **表示假说排除**；**未检出 ≠ 不存在**，不外推真引擎/三国杀可学性，不构成项目失败。**P119–P126 校准尺子并接回 Q1 真信号源**：发现 binglin「第3轮地主活即胜」强制判定 31/120=25.8% 对局，切换到 normal 后基线仍 0.200 →「基线低全是尺子问题」被推翻；Python 载体七类变量（对手课程 / shaping / oracle / P106 三要素）全走完未检出方向，但干净配对显示规则策略碾压训练 actor **+29.2pt（p=3.11e-08）** → 载体有策略空间、瓶颈在学习/数据。**Q1 数据监督信号（正面，必要非充分）**：15.3 万条真引擎决策上「state→引擎 AI 选择」可预测（0.456 vs 0.277，k=50），只是拟合教师行为；纯 BC 上限=教师。**真引擎**：CDP 稳定性门禁通过（起局 1.0 / 完成 0.90 / 0 崩溃），同载体 RuleAI 基线 0.619 带完成率缺陷（0.700<0.85），仅作临时参考；P127 为最后一道有界门禁，未出读数。**没有在真引擎里训练出任何强于规则的策略**（真引擎完整规则集从未训练）。**研究题目是三国杀 AI**；完整规则集 / 真人谱 / 完整规则下自对弈均未被有效训练过，不构成负结果。详见 [结论修订第 11 节](results/结论修订与目标说明.md)、[P16–P52 结果文档](results/训练结果-P16至P52-动作空间扩展与目标维度.md)、[P53–P112 结果文档](results/训练结果-P53至P112-真引擎环境可达性.md)、[P101–P106 结果文档](results/训练结果-P101至P106-Q2信号探针收口.md) 与 [P119–P126 结果文档](results/训练结果-P119至P126-尺子校准与真引擎工程.md)。
