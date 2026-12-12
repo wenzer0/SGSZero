@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三国杀点击 AI · 技术方案</title>
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#121822; --panel2:#0f141d; --line:#232c3a;
+    --tx:#e8ecf3; --mut:#8b95a7; --dim:#5c6675;
+    --red:#e0533f; --gold:#d9a441; --cyan:#46b3a4; --violet:#8b7ff0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 700px at 12% -8%, #182231 0%, var(--bg) 55%);
+    color:var(--tx); padding:44px 22px 90px;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:15px; line-height:1.85; letter-spacing:.2px;
+  }
+  .wrap{max-width:880px;margin:0 auto}
+  .kicker{color:var(--gold);font-size:12px;letter-spacing:3px;font-weight:600;margin-bottom:14px}
+  h1{font-size:30px;line-height:1.38;font-weight:700;letter-spacing:.5px;margin-bottom:14px}
+  h1 em{font-style:normal;color:var(--gold)}
+  .lede{color:var(--mut);font-size:15px;line-height:1.9;padding-bottom:26px;border-bottom:1px solid var(--line)}
+  .meta{color:var(--dim);font-size:12.5px;margin-top:12px;letter-spacing:.5px}
+
+  h2{font-size:20px;font-weight:700;margin:52px 0 6px;letter-spacing:.4px;display:flex;align-items:baseline;gap:10px}
+  h2 .n{color:var(--gold);font-size:13px;font-family:ui-monospace,monospace;letter-spacing:1px;opacity:.85}
+  h2 + .sub{color:var(--dim);font-size:13.5px;margin-bottom:20px}
+  h3{font-size:16px;font-weight:600;margin:30px 0 8px;color:#dbe2ee}
+  h3::before{content:"▸ ";color:var(--cyan);font-size:12px}
+  p{margin:12px 0;color:#cfd7e3}
+  p b,li b{color:#fff;font-weight:600}
+  strong{color:var(--gold);font-weight:600}
+  ul,ol{margin:12px 0 12px 22px;color:#cfd7e3}
+  li{margin:7px 0}
+  code{background:#1a2130;border:1px solid var(--line);border-radius:5px;padding:1px 6px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:#8fd6c8}
+
+  .qa{display:grid;gap:12px;margin:22px 0}
+  .q{background:linear-gradient(180deg,var(--panel) 0%,var(--panel2) 100%);
+    border:1px solid var(--line);border-radius:13px;padding:16px 18px}
+  .q .qq{font-size:14px;color:#fff;font-weight:600;margin-bottom:7px}
+  .q .qq span{color:var(--gold);font-family:ui-monospace,monospace;font-size:12px;margin-right:8px}
+  .q .aa{font-size:13.6px;color:var(--mut);line-height:1.8}
+  .q .aa b{color:#e8ecf3}
+  .q .aa em{font-style:normal;color:var(--cyan)}
+
+  .box{background:linear-gradient(180deg,var(--panel) 0%,var(--panel2) 100%);
+    border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:20px 0}
+  .box .t{font-size:12px;letter-spacing:1.6px;color:var(--dim);font-weight:600;margin-bottom:10px}
+
+  .lead-in{background:rgba(217,164,65,.06);border:1px solid rgba(217,164,65,.22);
+    border-left:3px solid var(--gold);border-radius:0 10px 10px 0;padding:16px 20px;margin:22px 0}
+  .lead-in .t{color:var(--gold);font-size:12px;letter-spacing:1.5px;font-weight:600;margin-bottom:6px}
+  .lead-in p{color:#ded3b8;margin:6px 0}
+
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13.5px}
+  th{text-align:left;color:var(--dim);font-weight:500;font-size:11.5px;letter-spacing:1px;
+    padding:0 10px 9px;border-bottom:1px solid var(--line);text-transform:uppercase}
+  td{padding:11px 10px;border-bottom:1px solid #171e29;vertical-align:top;color:#cfd7e3;line-height:1.65}
+  tr:last-child td{border-bottom:none}
+  td:first-child{color:#fff;font-weight:600;white-space:nowrap}
+  .tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:20px;letter-spacing:.4px;white-space:nowrap}
+  .tag.ok{background:rgba(70,179,164,.14);color:#6fd3c3;border:1px solid rgba(70,179,164,.3)}
+  .tag.mid{background:rgba(217,164,65,.14);color:#e2b95f;border:1px solid rgba(217,164,65,.3)}
+  .tag.bad{background:rgba(224,83,63,.13);color:#f0806e;border:1px solid rgba(224,83,63,.28)}
+
+  /* 计算器 */
+  .calc{background:#0d131c;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:22px 0}
+  .calc .t{font-size:12px;letter-spacing:1.6px;color:var(--dim);font-weight:600;margin-bottom:14px}
+  .frow{display:flex;align-items:center;gap:10px;margin:9px 0;flex-wrap:wrap}
+  .frow label{color:var(--mut);font-size:13px;width:112px;flex:none}
+  .frow input[type=range]{flex:1;min-width:130px;accent-color:#46b3a4;background:transparent}
+  .frow .val{font-family:ui-monospace,monospace;font-size:13px;color:var(--gold);width:78px;text-align:right}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .seg button{background:#0a0e15;border:none;color:var(--mut);padding:6px 14px;font-size:12.5px;cursor:pointer;
+    font-family:inherit;transition:.14s}
+  .seg button.on{background:#1d2735;color:#fff}
+  .verdict{margin-top:16px;padding:14px 16px;border-radius:11px;border:1px solid;font-size:13.5px;line-height:1.8}
+  .verdict.good{background:rgba(70,179,164,.07);border-color:rgba(70,179,164,.3);color:#a8ded4}
+  .verdict.warn{background:rgba(217,164,65,.07);border-color:rgba(217,164,65,.3);color:#ded0ac}
+  .verdict.bad{background:rgba(224,83,63,.07);border-color:rgba(224,83,63,.3);color:#e2b1a7}
+  .verdict b{color:#fff}
+  .meters{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:14px}
+  @media(max-width:640px){.meters{grid-template-columns:repeat(2,1fr)}}
+  .meter{background:#0a0e15;border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+  .meter .k{font-size:10.5px;color:var(--dim);letter-spacing:.6px}
+  .meter .v{font-size:19px;font-weight:700;font-family:ui-monospace,monospace;color:#fff;line-height:1.3}
+  .meter .u{font-size:11px;color:var(--dim);margin-left:2px;font-weight:400}
+
+  .fig{margin:24px 0 10px;background:#0d131c;border:1px solid var(--line);border-radius:14px;padding:16px 12px 10px}
+  .fig svg{display:block;width:100%;height:auto}
+  .cap{color:var(--dim);font-size:12.5px;text-align:center;margin-top:10px;line-height:1.7}
+
+  .step{display:flex;gap:14px;padding:15px 0;border-bottom:1px solid #171e29}
+  .step:last-child{border-bottom:none}
+  .step .w{flex:none;width:44px;text-align:center;font-family:ui-monospace,monospace;font-size:11px;color:var(--dim);padding-top:2px}
+  .step .b b{color:#fff;font-size:14.5px}
+  .step .b p{margin:4px 0 0;font-size:13.3px;color:var(--mut);line-height:1.72}
+  .step .b .out{display:inline-block;margin-top:6px;font-size:11.5px;color:#6fd3c3;
+    background:rgba(70,179,164,.1);border:1px solid rgba(70,179,164,.25);border-radius:6px;padding:1px 8px}
+
+  .end{background:linear-gradient(135deg,rgba(217,164,65,.08),rgba(70,179,164,.05));
+    border:1px solid rgba(217,164,65,.25);border-radius:14px;padding:22px 24px;margin:34px 0 0}
+  .end h3{margin-top:0}
+  .end h3::before{content:""}
+  .end p{color:#ded3b8}
+  .foot{color:var(--dim);font-size:12px;margin-top:40px;padding-top:18px;border-top:1px solid var(--line);line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">技术方案 / 2026-10</div>
+  <h1>让 AI 自己点三国杀：<br><em>要“看”，但不需要“训练看”</em></h1>
+  <div class="lede">
+    你问的三件事我直接回答：<b>需要多模态吗</b>——需要输入截图，但不需要训一个多模态模型；
+    <b>3B 够吗</b>——训“点哪里”够，训“该点哪张”不够；<b>点击靠 OCR 还是模型</b>——两个都要，但分工完全不同。
+    下面这笔分辨率的账，会解释为什么端到端 VLM 是这三条路里最贵、最慢、最难调的一条。
+  </div>
+  <div class="meta">范围：三层架构拆解 · 分辨率与 token 预算实测 · 三条路径对比 · 自动标注数据方案 · 四周落地计划</div>
+
+  <!-- ===== 1 ===== -->
+  <h2><span class="n">01</span>先直接回答你的三个问题</h2>
+  <div class="sub">你的直觉有一半是对的，但错的那一半很贵</div>
+
+  <div class="qa">
+    <div class="q">
+      <div class="qq"><span>Q1</span>训练这个需要多模态吧？</div>
+      <div class="aa">
+        <b>输入形态是多模态的，但训练目标不必是。</b>“看图”和“学会看图”是两件事——
+        OCR、目标检测、模板匹配都是<b>已经解决了二十年的视觉问题</b>，你直接调用就行。
+        真正需要“学”的只有<b>决策</b>，而决策根本不需要像素，它需要的是结构化状态。<br>
+        把这两件事捆在一起训，等于让模型用几亿参数去重新发明 OCR，而且一定做得比 OCR 差。
+      </div>
+    </div>
+    <div class="q">
+      <div class="qq"><span>Q2</span>最多也就 3B 吧？</div>
+      <div class="aa">
+        <b>3B 训得出“点哪里”，训不出“该点哪张”。</b>
+        现在的 2B 级 GUI agent（GUI-Owl-1.5-2B、ShowUI、UI-TARS 小号）在<b>元素定位</b>上已经可用了，
+        但三国杀的决策是长时程、不完全信息、带规则的——这个能力 3B 装不下。<br>
+        好消息是：<em>你不需要它装下</em>。决策交给求解器（上一轮那个裴秀求解器就是雏形），
+        3B 只负责它擅长的那一小块。
+      </div>
+    </div>
+    <div class="q">
+      <div class="qq"><span>Q3</span>怎么让它学会点击，OCR 还是模型？</div>
+      <div class="aa">
+        <b>“点击”不是学出来的，是算出来的。</b>点击 = 把“我要出这张牌”翻译成屏幕坐标。
+        这个坐标不需要模型预测，它就在检测框里——你检测到牌在哪，坐标就是框的中心。<br>
+        这是<b>确定性映射</b>，写 20 行代码，准确率 100%，永远不会“点歪”。用模型去回归坐标，是拿概率去替代确定的东西。
+      </div>
+    </div>
+  </div>
+
+  <div class="lead-in">
+    <div class="t">方案的核心判断</div>
+    <p>你现在的设想是 <b>截图 → 3B VLM → 坐标</b>。我建议改成
+    <b>截图 → 感知层（OCR+检测）→ 结构化状态 → 决策层（求解器/搜索）→ 动作 → 执行层（坐标点击）</b>。</p>
+    <p>前者是一个黑盒，错了你不知道错在哪；后者每一层都能单独测、单独换。而且<b>前三层里只有“决策”值得训</b>——
+    而那恰好是上一轮已经开工的部分。</p>
+  </div>
+
+  <!-- ===== 2 ===== -->
+  <h2><span class="n">02</span>一笔分辨率的账：为什么整屏喂 VLM 读不出点数</h2>
+  <div class="sub">这不是感觉问题，是可以算出来的</div>
+
+  <p>VLM 处理图像的方式是<b>切 patch → 每个 patch 变成一个 token</b>。Qwen-VL 系列用 28×28 的 patch，
+  再 2×2 合并，等效于 <b>14×14 像素 = 1 个 token</b>。也就是说：<strong>任何小于 14 像素的东西，在模型眼里都不足一个 token。</strong></p>
+
+  <p>而三国杀手牌上的点数，缩放到 VLM 的输入尺寸之后是多少像素？自己拉一下：</p>
+
+  <div class="calc">
+    <div class="t">分辨率 / TOKEN 预算计算器</div>
+    <div class="frow">
+      <label>屏幕宽度</label>
+      <input type="range" id="sw" min="720" max="2560" step="10" value="1080">
+      <div class="val" id="swv">1080</div>
+    </div>
+    <div class="frow">
+      <label>屏幕高度</label>
+      <input type="range" id="sh" min="720" max="3200" step="10" value="2400">
+      <div class="val" id="shv">2400</div>
+    </div>
+    <div class="frow">
+      <label>VLM 输入长边</label>
+      <input type="range" id="ms" min="640" max="2048" step="64" value="1280">
+      <div class="val" id="msv">1280</div>
+    </div>
+    <div class="frow">
+      <label>输入区域</label>
+      <div class="seg" id="cropseg">
+        <button data-c="0" class="on">整屏</button>
+        <button data-c="1">裁剪手牌区</button>
+      </div>
+    </div>
+
+    <div class="meters">
+      <div class="meter"><div class="k">缩放后牌宽</div><div class="v" id="m1">–<span class="u">px</span></div></div>
+      <div class="meter"><div class="k">卡面数字高度</div><div class="v" id="m2">–<span class="u">px</span></div></div>
+      <div class="meter"><div class="k">数字占几个 token</div><div class="v" id="m3">–</div></div>
+      <div class="meter"><div class="k">整图 visual token</div><div class="v" id="m4">–</div></div>
+    </div>
+    <div class="verdict" id="vd"></div>
+  </div>
+
+  <p>按手机 1080×2400、VLM 输入压到长边 1280 算：牌宽从 120px 缩到 64px，卡面数字从 40px 缩到 21px——
+  <strong>只有 1.5 个 token</strong>。A 和 K 在 token 空间里几乎是同一个东西。而裁出下面那条手牌区单独喂，
+  数字能保住 2.9 个 token，勉强可读。</p>
+
+  <p>这就是结论：<b>不是 3B 不行，是整屏输入这件事本身把信息压没了</b>。换 7B、换 32B 都一样，
+  因为瓶颈在 tokenizer 的 patch 尺寸，不在参数量。你要么裁剪、要么放大、要么别让模型读数字。</p>
+
+  <!-- ===== 3 ===== -->
+  <h2><span class="n">03</span>三层架构：把“智能”放在唯一该放的地方</h2>
+  <div class="sub">每一层都能单独验证，错了立刻知道是哪一层</div>
+
+  <div class="fig">
+    <svg viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+          <path d="M0,0 L8,4 L0,8 z" fill="#46b3a4"/>
+        </marker>
+      </defs>
+
+      <!-- 层 1 -->
+      <g>
+        <rect x="40" y="26" width="600" height="72" rx="10" fill="#121822" stroke="#2b3746"/>
+        <rect x="40" y="26" width="4" height="72" rx="2" fill="#46b3a4"/>
+        <text x="62" y="50" fill="#6fd3c3" font-size="11" font-family="ui-monospace,monospace" letter-spacing="1.5">L1 · 感知</text>
+        <text x="62" y="72" fill="#e8ecf3" font-size="13.5" font-weight="600" font-family="-apple-system,sans-serif">截图 → 结构化状态</text>
+        <text x="62" y="89" fill="#8b95a7" font-size="11.5" font-family="-apple-system,sans-serif">PaddleOCR 读点数 / YOLO-n 找牌框 / 模板匹配认按钮 → JSON</text>
+        <text x="612" y="72" fill="#5c6675" font-size="11" text-anchor="end" font-family="ui-monospace,monospace">确定性 · 可单测</text>
+      </g>
+
+      <line x1="340" y1="100" x2="340" y2="128" stroke="#46b3a4" stroke-width="1.6" marker-end="url(#a1)"/>
+      <text x="352" y="120" fill="#5c6675" font-size="11" font-family="ui-monospace,monospace">state.json</text>
+
+      <!-- 层 2 -->
+      <g>
+        <rect x="40" y="130" width="600" height="86" rx="10" fill="#121822" stroke="#2b3746"/>
+        <rect x="40" y="130" width="4" height="86" rx="2" fill="#d9a441"/>
+        <text x="62" y="154" fill="#d9a441" font-size="11" font-family="ui-monospace,monospace" letter-spacing="1.5">L2 · 决策 ← 唯一值得训练的地方</text>
+        <text x="62" y="176" fill="#e8ecf3" font-size="13.5" font-weight="600" font-family="-apple-system,sans-serif">状态 → 动作（结构化，不含像素）</text>
+        <text x="62" y="193" fill="#8b95a7" font-size="11.5" font-family="-apple-system,sans-serif">裴秀求解器 / ISMCTS / 规则启发式 / 3B VLM 兜底</text>
+        <text x="612" y="176" fill="#5c6675" font-size="11" text-anchor="end" font-family="ui-monospace,monospace">策略层 · 可换大脑</text>
+      </g>
+
+      <line x1="340" y1="218" x2="340" y2="246" stroke="#46b3a4" stroke-width="1.6" marker-end="url(#a1)"/>
+      <text x="352" y="238" fill="#5c6675" font-size="11" font-family="ui-monospace,monospace">action.json</text>
+
+      <!-- 层 3 -->
+      <g>
+        <rect x="40" y="248" width="600" height="72" rx="10" fill="#121822" stroke="#2b3746"/>
+        <rect x="40" y="248" width="4" height="72" rx="2" fill="#8b7ff0"/>
+        <text x="62" y="272" fill="#a99ff5" font-size="11" font-family="ui-monospace,monospace" letter-spacing="1.5">L3 · 执行</text>
+        <text x="62" y="294" fill="#e8ecf3" font-size="13.5" font-weight="600" font-family="-apple-system,sans-serif">动作 → 屏幕坐标 → 点击</text>
+        <text x="62" y="311" fill="#8b95a7" font-size="11.5" font-family="-apple-system,sans-serif">ADB tap / minitouch / pyautogui；坐标直接取 L1 的检测框中心</text>
+        <text x="612" y="294" fill="#5c6675" font-size="11" text-anchor="end" font-family="ui-monospace,monospace">0 学习 · 20 行</text>
+      </g>
+    </svg>
+    <div class="cap">
+      三层之间用 JSON 通信，任意一层可以单独替换。<br>
+      <b style="color:#6fd3c3">L1</b> 错了 → 单测告诉你 OCR 哪张牌读错；<b style="color:#d9a441">L2</b> 错了 → 用求解器的日志回溯；<b style="color:#a99ff5">L3</b> 几乎不会错。
+    </div>
+  </div>
+
+  <h3>每层的具体选型</h3>
+  <table>
+    <thead><tr><th>层</th><th>推荐方案</th><th>理由</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>L1 读数</td>
+        <td>PaddleOCR（PP-OCRv5）或 RapidOCR</td>
+        <td>中文 + 数字识别准确率 99%+，RapidOCR 是 ONNX 版，部署零依赖。牌上的 A/J/Q/K/2-10 是印刷体，属于最容易的场景。</td>
+      </tr>
+      <tr>
+        <td>L1 定位</td>
+        <td>YOLOv8n / YOLO11n（自训，几百张就够）<br>或固定 UI 用模板匹配</td>
+        <td>牌框位置基本固定，模板匹配就够；但要处理手牌数量变化、动画、遮挡，检测模型更稳。nano 级在 4060 上 5ms/帧。</td>
+      </tr>
+      <tr>
+        <td>L2 决策</td>
+        <td>求解器优先，搜索其次，VLM 兜底</td>
+        <td>裴秀这类"可判定"的，求解器 100% 最优；不确定的交给 ISMCTS；完全没见过的局面才问 VLM。</td>
+      </tr>
+      <tr>
+        <td>L3 执行</td>
+        <td>ADB（安卓）/ pyautogui（PC）</td>
+        <td>坐标 = 检测框中心。加上"点击后截图校验"这一步，就能自动发现点歪。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ===== 4 ===== -->
+  <h2><span class="n">04</span>三条路，选哪条取决于你到底想要什么</h2>
+  <div class="sub">我把成本说清楚，你自己选</div>
+
+  <table>
+    <thead><tr><th>路径</th><th>怎么做</th><th>多久能打起来</th><th>代价</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>A · 读 DOM<br><span style="font-weight:400;color:var(--dim);font-size:12px">在无名杀上做</span></td>
+        <td>无名杀是网页版，用 CDP 直接读 DOM 里的牌面文本和按钮，跳过整个视觉层</td>
+        <td><span class="tag ok">1 周</span></td>
+        <td><b>根本不需要多模态</b>。但只在无名杀有效，换客户端就废。</td>
+      </tr>
+      <tr>
+        <td>B · 视觉管线<br><span style="font-weight:400;color:var(--dim);font-size:12px">截图 + OCR + 检测</span></td>
+        <td>上面那三层架构。感知用 OCR/检测，决策用求解器，执行用 ADB/鼠标</td>
+        <td><span class="tag ok">2–3 周</span></td>
+        <td>要维护感知层；UI 改版要调。但<b>任何客户端都能用</b>，且每层可调。</td>
+      </tr>
+      <tr>
+        <td>C · 端到端 VLM<br><span style="font-weight:400;color:var(--dim);font-size:12px">你想训的那个</span></td>
+        <td>2B/3B GUI agent，微调成 截图 → 坐标</td>
+        <td><span class="tag bad">2–3 个月</span></td>
+        <td>要几万条标注、要处理分辨率、延迟 1–3 秒/次、错了无法定位原因。<b>而且最终精度大概率不如 B</b>。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p><b>我的建议是 A 起步、B 为目标、C 当研究。</b>理由很实际：</p>
+  <ul>
+    <li><b>A 能让你三天内看到一个会打牌的 bot</b>，先把 L2 和 L3 跑通——这两层在 B 和 C 里是完全一样的代码，不会浪费。</li>
+    <li><b>B 是把 A 的 L1 换成视觉</b>，其余不动。所以 A→B 是增量，不是重写。</li>
+    <li><b>C 只有在“你要的是一篇论文/一个通用 GUI agent”时才值得</b>。如果目标是“让 AI 陪我打三国杀”，C 是绕远路。</li>
+  </ul>
+
+  <div class="lead-in">
+    <div class="t">一个你必须先决定的事</div>
+    <p>官方移动版有<b>反外挂</b>（检测模拟点击、注入、加速）。用脚本在官方客户端上打，<b>有封号风险</b>。
+    无名杀是本地开源、没有反作弊，随便折腾。所以：<b>练手和训练请在无名杀上做</b>，
+    等模型成熟了再考虑要不要碰官方端——而且到那时候你可能发现根本不需要。</p>
+  </div>
+
+  <!-- ===== 5 ===== -->
+  <h2><span class="n">05</span>如果你还是要训：这是配方</h2>
+  <div class="sub">不劝你了，直接给可执行的东西</div>
+
+  <h3>基座怎么选</h3>
+  <table>
+    <thead><tr><th>候选</th><th>尺寸</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>GUI-Owl-1.5<br><span style="font-weight:400;color:var(--dim);font-size:12px">Mobile-Agent-v3.5</span></td>
+        <td>2B / 4B / 8B / 32B</td>
+        <td>阿里基于 Qwen3-VL 训的原生 GUI agent 基座，有 2B 档，正好卡在你的预算上。是目前最对口的起点。</td>
+      </tr>
+      <tr>
+        <td>Qwen3-VL-2B-Instruct</td>
+        <td>2B</td>
+        <td>通用底子好、中文强、工具链成熟（ms-swift / LLaMA-Factory 都能直接 QLoRA）。要自己训 GUI 能力。</td>
+      </tr>
+      <tr>
+        <td>UI-TARS-1.5</td>
+        <td>7B</td>
+        <td>字节的端到端 GUI agent，思路最正（截图进、动作出、RL 训），但 7B 在 8GB 上只能推理不能训。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>4060 Laptop 8GB 的现实：<b>2B 模型 4-bit 量化能跑推理（约 1–2 秒/次决策），QLoRA 微调也勉强能训</b>——
+  但要冻结 vision encoder、开 gradient checkpointing、batch size 压到 1。7B 就别想了，训不动。</p>
+
+  <h3>训练目标要拆成两步，别一步到位</h3>
+  <ol>
+    <li><b>先训 grounding（找元素）</b>：输入裁剪后的小图，输出 <code>&lt;|box|&gt;(x1,y1,x2,y2)&lt;|/box|&gt;</code>。
+    这一步是纯视觉定位，2B 学得会，而且<b>可以自动评测</b>（和真值框算 IoU）。</li>
+    <li><b>再训 action（选动作）</b>：输入结构化状态 + 候选动作列表，输出选哪个。
+    这一步其实<b>不需要图像</b>，用纯文本模型都行，而且可以直接拿求解器的答案当监督信号。</li>
+  </ol>
+
+  <p>把这两步混在一起端到端训，就会出现那个经典症状：
+  <b>模型变成了一个只会死记硬背坐标的残次品</b>——它在训练集上点得很准，换个分辨率就全歪。</p>
+
+  <h3>数据从哪来：别做人工标注</h3>
+
+  <p>这是整个方案里最值得花心思的地方。你不需要找人标几万张图，<b>你需要一个能自动出答案的老师</b>：</p>
+
+  <div class="box">
+    <div class="step">
+      <div class="w">01</div>
+      <div class="b"><b>引擎在环自动标注（engine-in-the-loop）</b>
+        <p>用无名杀的 headless 模式跑对局，<b>引擎知道真实的全部状态</b>——谁有几张牌、什么点数、当前阶段、合法动作有哪些。
+        把它渲染成截图，就同时得到了「像素」和「完美标注」。这是零人工成本的。</p>
+        <span class="out">产出：截图 + 真值状态 + 合法动作集</span>
+      </div>
+    </div>
+    <div class="step">
+      <div class="w">02</div>
+      <div class="b"><b>求解器当老师（teacher labeling）</b>
+        <p>上一轮那个裴秀求解器就是这类东西的雏形。对能精确求解的武将，让求解器给出最优动作，作为 SFT 标签。
+        对不能精确求解的，用强搜索（ISMCTS）给一个近似最优。</p>
+        <span class="out">产出：状态 → 最优动作 对（10 万级，免费）</span>
+      </div>
+    </div>
+    <div class="step">
+      <div class="w">03</div>
+      <div class="b"><b>合成 UI 增广</b>
+        <p>同一份状态，用 Canvas/HTML 渲染成不同皮肤、不同分辨率、不同缩放、随机遮挡的假牌桌。
+        这一步解决“换个机型就废”的问题，而且数据量可以无限扩。</p>
+        <span class="out">产出：1 份状态 → 50 份不同外观的截图</span>
+      </div>
+    </div>
+    <div class="step">
+      <div class="w">04</div>
+      <div class="b"><b>拒绝采样（rejection sampling）</b>
+        <p>让 bot 自己打，赢了就把整条轨迹标成正样本，输了丢掉。这是 AlphaGo 之后所有自博弈项目的标准做法，
+        能把“会点”升级成“点得对”。</p>
+        <span class="out">产出：胜率筛选后的高质量轨迹</span>
+      </div>
+    </div>
+  </div>
+
+  <p>这四步加起来，<strong>你可以在零人工标注的情况下拿到十万级训练数据</strong>。这比“找人点两万次”靠谱一个数量级。</p>
+
+  <h3>评测：别用“看起来挺聪明”当指标</h3>
+  <ul>
+    <li><b>grounding 准确率</b>：预测框和真值框 IoU &gt; 0.5 的比例。目标 95%+。</li>
+    <li><b>动作一致率</b>：模型选的动作和求解器/老师的一致率。这个能直接量化“它到底学没学会”。</li>
+    <li><b>点击命中率</b>：点下去之后，游戏状态是否真的按预期变了。这是端到端唯一有意义的指标。</li>
+    <li><b>胜率</b>：最后才看这个。前三个都不过关时，胜率没有参考价值。</li>
+  </ul>
+
+  <!-- ===== 6 ===== -->
+  <h2><span class="n">06</span>四周落地计划</h2>
+  <div class="sub">按这个顺序做，每周都有能跑的东西</div>
+
+  <div class="box">
+    <div class="step">
+      <div class="w">W1</div>
+      <div class="b"><b>感知层打通</b>
+        <p>截图 → 找出所有手牌框 → OCR 读出点数 → 输出 JSON。先在静态截图上做，做到准确率 95%。
+        这一周结束时你能用一张截图换出一份完整的牌面状态。</p>
+        <span class="out">验收：20 张不同截图，手牌点数识别全对</span>
+      </div>
+    </div>
+    <div class="step">
+      <div class="w">W2</div>
+      <div class="b"><b>决策层接上</b>
+        <p>把状态 JSON 喂给求解器，输出「出第几张牌」。裴秀的部分上一轮已经做完了，直接复用；
+        其他武将先用简单规则（能杀就杀、血少就桃）。</p>
+        <span class="out">验收：给定状态，输出的动作和你想的一致</span>
+      </div>
+    </div>
+    <div class="step">
+      <div class="w">W3</div>
+      <div class="b"><b>执行层闭环</b>
+        <p>动作 → 坐标 → 真点。加上“点完截图校验”的反馈环，点歪了自动重试。
+        这一周结束时，<b>它已经能自己打完一局了</b>。</p>
+        <span class="out">验收：无人干预打完一整局，不卡死</span>
+      </div>
+    </div>
+    <div class="step">
+      <div class="w">W4</div>
+      <div class="b"><b>（可选）训一个小模型补短板</b>
+        <p>把 W1–W3 跑出来的日志当数据，训一个 2B 的 action 模型，专门处理规则覆盖不到的局面。
+        到这一步你才真正在“训练 AI”，而且是在一个<b>已经有基线可对比</b>的环境里训。</p>
+        <span class="out">验收：在留出局面上，超过规则基线的胜率</span>
+      </div>
+    </div>
+  </div>
+
+  <p>注意 W4 的位置：<b>它在最后，而且是可选的</b>。这不是我保守，是因为没有基线你根本无法判断训出来的模型是好是坏——
+  这正是绝大多数“训练 AI 打游戏”项目烂尾的真实原因。</p>
+
+  <!-- ===== 7 ===== -->
+  <h2><span class="n">07</span>几个会咬人的细节</h2>
+
+  <table>
+    <thead><tr><th>坑</th><th>会发生什么</th><th>怎么绕</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>出牌时限</td>
+        <td>手杀一次决策约 15 秒。VLM 一次推理 1–3 秒，一回合要决策 5–10 次（选牌、选目标、确认），很容易超时。</td>
+        <td>决策层用求解器（毫秒级），VLM 只在开局/关键局面调用。</td>
+      </tr>
+      <tr>
+        <td>动画与过渡</td>
+        <td>点完牌要等动画，截图截到过渡帧会读错状态。</td>
+        <td>点击后轮询截图，直到画面稳定（帧差 &lt; 阈值）再读。</td>
+      </tr>
+      <tr>
+        <td>手牌数变化</td>
+        <td>手牌从 4 张变 7 张，牌的坐标全变。</td>
+        <td>不要硬编码坐标，永远从检测框取中心。</td>
+      </tr>
+      <tr>
+        <td>UI 改版</td>
+        <td>换个皮肤，模板匹配全废。</td>
+        <td>用检测模型而不是模板匹配；或者干脆用路径 A 读 DOM。</td>
+      </tr>
+      <tr>
+        <td>反外挂</td>
+        <td>官方端检测模拟点击，可能封号。</td>
+        <td>在无名杀上做。这不是技术问题，是风险问题。</td>
+      </tr>
+      <tr>
+        <td>“看不清”的点数</td>
+        <td>叠在一起的手牌、被特效遮住的牌。</td>
+        <td>这是唯一真正需要 VLM 兜底的场景——但也只是“这张牌是什么”，不是“该出哪张”。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ===== 8 ===== -->
+  <h2><span class="n">08</span>所以到底该怎么排</h2>
+
+  <div class="end">
+    <h3>一句话版本</h3>
+    <p>你想训的“会点击的模型”，本质上是把三件<b>确定性</b>的事——找元素、算最优、点坐标——塞进一个<b>概率</b>模型里。
+    结果是同时失去准确性、速度和可调试性。</p>
+    <p>正确的拆法是：<b>感知用 OCR/检测（不训）、决策用求解器（不训）、执行用坐标映射（不训）</b>。
+    真要训，只训中间那一小块“没见过的局面该怎么办”——而且要在前三层都跑通、有基线之后才训。</p>
+    <p>到那时你会发现，你要训的其实不是“会点击的 AI”，而是<strong>“会做判断的 AI”</strong>。
+    点击这件事，从来就不是难点。</p>
+  </div>
+
+  <div class="foot">
+    模型信息基于公开资料：GUI-Owl-1.5 / Mobile-Agent-v3.5（阿里，基于 Qwen3-VL，覆盖 2B–32B）、UI-TARS-1.5（字节 Seed，7B）、
+    Qwen3-VL 系列。Token 估算按 Qwen-VL 系 28×28 patch、2×2 merge 的等效 14×14 口径计算，实际实现可能有差异，但量级一致。
+    反外挂风险与账号安全请自行评估。
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  let crop = false;
+
+  const ids = ['sw','sh','ms'];
+  const vals = { sw:'swv', sh:'shv', ms:'msv' };
+
+  function fmt(n, d=0){ return n.toFixed(d); }
+
+  function compute(){
+    const W = +$('sw').value, H = +$('sh').value, MS = +$('ms').value;
+    ids.forEach(k => $(vals[k]).textContent = $(k).value);
+
+    // 输入区域尺寸
+    let w = W, h = H;
+    if (crop) { w = W; h = Math.round(W * 0.19); }   // 手牌区约 19% 高度
+
+    const scale = Math.min(1, MS / Math.max(w, h));
+    const cw = w * scale, ch = h * scale;
+
+    const cardW = (W / 9) * scale;          // 8~9 张牌铺满宽度
+    const numH  = (W / 9) * 0.33 * scale;   // 卡面数字约牌宽 1/3
+    const tok   = numH / 14;                // 14px = 1 token
+
+    const visTok = Math.ceil(cw / 14) * Math.ceil(ch / 14);
+
+    $('m1').innerHTML = fmt(cardW) + '<span class="u">px</span>';
+    $('m2').innerHTML = fmt(numH) + '<span class="u">px</span>';
+    $('m3').innerHTML = fmt(tok, 2);
+    $('m4').innerHTML = visTok.toLocaleString();
+
+    const vd = $('vd');
+    let cls, html;
+    if (tok >= 2.2) {
+      cls = 'good';
+      html = `<b>可读。</b>卡面数字占 ${fmt(tok,2)} 个 token，模型有足够分辨率区分 A / K / Q。
+              当前配置下这条路是通的。`;
+    } else if (tok >= 1.2) {
+      cls = 'warn';
+      html = `<b>勉强。</b>卡面数字只占 ${fmt(tok,2)} 个 token，A 和 K 在 token 空间里几乎无法区分。
+              模型大概率会“猜”，而且猜错的概率不低——这种错误在实战里是致命的（把 K 当成 A 出，牌序全乱）。`;
+    } else {
+      cls = 'bad';
+      html = `<b>不可读。</b>卡面数字只有 ${fmt(tok,2)} 个 token，不足一个完整 patch。
+              指望 VLM 从这个分辨率读出点数是不现实的，必须<b>裁剪或放大</b>，否则只能改用 OCR。`;
+    }
+    vd.className = 'verdict ' + cls;
+    vd.innerHTML = html;
+  }
+
+  ids.forEach(k => $(k).addEventListener('input', compute));
+  document.querySelectorAll('#cropseg button').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#cropseg button').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      crop = b.dataset.c === '1';
+      compute();
+    });
+  });
+
+  compute();
+})();
+</script>
+</body>
+</html>

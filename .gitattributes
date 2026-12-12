@@ -1,0 +1,13 @@
+# Keep prose out of GitHub's language statistics so this repo is detected as Python, not TeX.
+# Context: paper/*.tex alone (53,897 B) outweighed all JavaScript (19,214 B) and made the
+# repo surface as a TeX project, hiding it from `language:Python` searches.
+
+paper/*.tex linguist-documentation
+paper/*.pdf linguist-documentation
+paper/changes.diff linguist-diff
+
+experiments/** linguist-documentation
+docs/** linguist-documentation
+engine/*.md linguist-documentation
+
+data/*.jsonl linguist-data

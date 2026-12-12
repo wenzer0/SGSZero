@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>把写死的规则蒸馏成注意力模型 · 可行性与方案</title>
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#121822; --panel2:#0f141d; --line:#232c3a;
+    --tx:#e8ecf3; --mut:#8b95a7; --dim:#5c6675;
+    --red:#e0533f; --gold:#d9a441; --cyan:#46b3a4; --violet:#8b7ff0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 700px at 12% -8%, #182231 0%, var(--bg) 55%);
+    color:var(--tx); padding:44px 22px 90px;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:15px; line-height:1.85; letter-spacing:.2px;
+  }
+  .wrap{max-width:880px;margin:0 auto}
+  .kicker{color:var(--gold);font-size:12px;letter-spacing:3px;font-weight:600;margin-bottom:14px}
+  h1{font-size:30px;line-height:1.38;font-weight:700;letter-spacing:.5px;margin-bottom:14px}
+  h1 em{font-style:normal;color:var(--gold)}
+  .lede{color:var(--mut);font-size:15px;line-height:1.9;padding-bottom:26px;border-bottom:1px solid var(--line)}
+  .meta{color:var(--dim);font-size:12.5px;margin-top:12px;letter-spacing:.5px}
+
+  h2{font-size:20px;font-weight:700;margin:52px 0 6px;letter-spacing:.4px;display:flex;align-items:baseline;gap:10px}
+  h2 .n{color:var(--gold);font-size:13px;font-family:ui-monospace,monospace;letter-spacing:1px;opacity:.85}
+  h2 + .sub{color:var(--dim);font-size:13.5px;margin-bottom:20px}
+  h3{font-size:16px;font-weight:600;margin:30px 0 8px;color:#dbe2ee}
+  h3::before{content:"▸ ";color:var(--cyan);font-size:12px}
+  p{margin:12px 0;color:#cfd7e3}
+  p b,li b{color:#fff;font-weight:600}
+  strong{color:var(--gold);font-weight:600}
+  ul,ol{margin:12px 0 12px 22px;color:#cfd7e3}
+  li{margin:7px 0}
+  code{background:#1a2130;border:1px solid var(--line);border-radius:5px;padding:1px 6px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:#8fd6c8}
+
+  .box{background:linear-gradient(180deg,var(--panel) 0%,var(--panel2) 100%);
+    border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:20px 0}
+  .box .t{font-size:12px;letter-spacing:1.6px;color:var(--dim);font-weight:600;margin-bottom:10px}
+
+  .lead-in{background:rgba(217,164,65,.06);border:1px solid rgba(217,164,65,.22);
+    border-left:3px solid var(--gold);border-radius:0 10px 10px 0;padding:16px 20px;margin:22px 0}
+  .lead-in .t{color:var(--gold);font-size:12px;letter-spacing:1.5px;font-weight:600;margin-bottom:6px}
+  .lead-in p{color:#ded3b8;margin:6px 0}
+
+  .bad{background:rgba(224,83,63,.05);border:1px solid rgba(224,83,63,.2);
+    border-left:3px solid var(--red);border-radius:0 10px 10px 0;padding:16px 20px;margin:22px 0}
+  .bad .t{color:#f0806e;font-size:12px;letter-spacing:1.5px;font-weight:600;margin-bottom:6px}
+  .bad p{color:#d8b4ab;margin:6px 0}
+
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13.5px}
+  th{text-align:left;color:var(--dim);font-weight:500;font-size:11.5px;letter-spacing:1px;
+    padding:0 10px 9px;border-bottom:1px solid var(--line);text-transform:uppercase}
+  td{padding:10px;border-bottom:1px solid #171e29;vertical-align:top;color:#cfd7e3;line-height:1.65}
+  tr:last-child td{border-bottom:none}
+  td:first-child{color:#fff;font-weight:600;white-space:nowrap}
+  .tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:20px;letter-spacing:.4px;white-space:nowrap}
+  .tag.ok{background:rgba(70,179,164,.14);color:#6fd3c3;border:1px solid rgba(70,179,164,.3)}
+  .tag.mid{background:rgba(217,164,65,.14);color:#e2b95f;border:1px solid rgba(217,164,65,.3)}
+  .tag.bad{background:rgba(224,83,63,.13);color:#f0806e;border:1px solid rgba(224,83,63,.28)}
+
+  .fig{margin:24px 0 10px;background:#0d131c;border:1px solid var(--line);border-radius:14px;padding:16px 12px 10px}
+  .fig svg{display:block;width:100%;height:auto}
+  .cap{color:var(--dim);font-size:12.5px;text-align:center;margin-top:10px;line-height:1.7}
+
+  .step{display:flex;gap:14px;padding:15px 0;border-bottom:1px solid #171e29}
+  .step:last-child{border-bottom:none}
+  .step .w{flex:none;width:52px;text-align:center;font-family:ui-monospace,monospace;font-size:11px;color:var(--dim);padding-top:2px}
+  .step .b b{color:#fff;font-size:14.5px}
+  .step .b p{margin:4px 0 0;font-size:13.3px;color:var(--mut);line-height:1.72}
+  .step .b .out{display:inline-block;margin-top:6px;font-size:11.5px;color:#6fd3c3;
+    background:rgba(70,179,164,.1);border:1px solid rgba(70,179,164,.25);border-radius:6px;padding:1px 8px}
+
+  .end{background:linear-gradient(135deg,rgba(217,164,65,.08),rgba(70,179,164,.05));
+    border:1px solid rgba(217,164,65,.25);border-radius:14px;padding:22px 24px;margin:34px 0 0}
+  .end h3{margin-top:0}
+  .end h3::before{content:""}
+  .end p{color:#ded3b8}
+  .foot{color:var(--dim);font-size:12px;margin-top:40px;padding-top:18px;border-top:1px solid var(--line);line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">架构方案 / 2026-10</div>
+  <h1>把一万行写死的规则，<br>蒸成一个<em>注意力模型</em></h1>
+  <div class="lede">
+    可以，而且这确实是正确的下一步。但你的三条推理里，<b>两条会带你走弯路</b>：
+    「读那一万行代码」是浪费（当黑盒跑比读懂快一百倍）；「从注意力框架训练」如果理解成
+    <b>纯模仿</b>，天花板就是那套规则本身。而「3B」这个量级——这个问题的状态是结构化的，<b>只要 1–5M 参数</b>。
+  </div>
+  <div class="meta">范围：attention 为什么在这里真的成立 · 状态 token 化 · 动作指针 · 三阶段训练配方 · 与求解器的关系</div>
+
+  <!-- ===== 1 ===== -->
+  <h2><span class="n">01</span>为什么 attention 在这个问题上是对的</h2>
+  <div class="sub">理由不是「transformer 强」，是两个具体的结构事实</div>
+
+  <h3>理由一：三国杀的状态是「集合」，不是「向量」</h3>
+
+  <p>你的手牌是一个<b>可变长的、无序的集合</b>。8 张牌和 15 张牌是同一个概念的不同实例，
+  而「第一张牌」和「第三张牌」之间没有本质区别——它们只是被放在了一起。</p>
+
+  <p>如果你把它拍平成一个固定长度向量（像我上一轮那个玩具环境），会引入两个错误：</p>
+  <ul>
+    <li><b>虚假的顺序</b>：模型会以为「位置 1 的牌」和「位置 7 的牌」在语义上不同，其实完全等价</li>
+    <li><b>维度爆炸或截断</b>：手牌 4 张到 20 张，要么按 20 留空位（浪费且引入 padding 噪声），要么截断（丢信息）</li>
+  </ul>
+
+  <p>而 attention 的天然性质就是<b>置换不变</b>（permutation invariant）——你把牌换个顺序输入，
+  输出不变。这不是调参调出来的，是结构决定的。这类模型在文献里叫 <b>Set Transformer</b>，
+  AlphaStar 的实体编码器也是这个思路。</p>
+
+  <h3>理由二：动作空间也是「变长候选集」，不是固定枚举</h3>
+
+  <p>这一点更关键，也更容易被忽略。<b>三国杀的动作不是一个固定长度的 softmax。</b></p>
+
+  <p>你每回合的合法动作是动态生成的：「出哪张牌 × 指定哪些目标 × 是否发动技能」。
+  手牌变了、目标变了，合法动作集合就变了。用一个固定的输出层去覆盖所有组合是不可能的
+  （组合数会爆炸到千万级）。</p>
+
+  <p>正确做法是 <strong>指针网络（pointer / attention over candidates）</strong>：
+  先把当前所有合法动作编码成一组 token，然后用状态向量去「指」其中某一个。
+  这样输出层大小恒定，但能处理任意数量的候选动作。</p>
+
+  <div class="lead-in">
+    <div class="t">所以结论是</div>
+    <p>attention 在这里不是为了「更大更强」，是因为<b>你的输入是集合、输出是候选集</b>——
+    这两个结构天然对应 attention 的两端。用 MLP 做这件事，是在跟问题的形状作对。</p>
+  </div>
+
+  <!-- ===== 2 ===== -->
+  <h2><span class="n">02</span>第一个弯路：别去读那一万行</h2>
+  <div class="sub">读代码是这整件事里投入产出比最低的一步</div>
+
+  <div class="bad">
+    <div class="t">看起来最自然、实际最亏的做法</div>
+    <p>「我把 10966 行 if/else 读一遍，把规则整理出来，再转成训练数据。」</p>
+  </div>
+
+  <p>为什么亏：</p>
+  <ul>
+    <li><b>语义无法完整提取。</b>一万行里大量是「某个武将在某种边界情况下的特判」。
+    人读一遍能理解 70%，剩下 30% 恰恰是最难、最有价值的部分。</li>
+    <li><b>提取出来还是规则。</b>你把规则写成表格，得到的是一份更差的规则——不如直接用原代码。</li>
+    <li><b>黑盒采样覆盖更全。</b>让它自己跑，它会自己走到那些你根本想不到的边界情况。</li>
+  </ul>
+
+  <p><strong>正确做法：把它当 oracle，不要当文档。</strong></p>
+
+  <div class="box">
+    <p style="margin:6px 0;font-family:ui-monospace,monospace;font-size:13px;color:#8fd6c8;line-height:2">
+      状态 S  →  [规则 AI 跑一遍]  →  动作 a  →  记录 (S, a)
+    </p>
+    <p style="margin:6px 0;color:var(--mut);font-size:13.5px">
+      你不需要知道它<b>为什么</b>选 a，你只需要知道它选了 a。
+      上一轮那个 <code>bot.js</code> 已经在做这件事了——包一层 <code>choose*</code>，状态和动作一起记下来。
+    </p>
+  </div>
+
+  <p>唯一值得读代码的地方，是<b>找它的边界</b>：它在哪些情况下明显不对（比如新武将、罕见组合）。
+  这决定了你的模型该在哪里发力——但这件事用统计就能做，不用逐行读。</p>
+
+  <!-- ===== 3 ===== -->
+  <h2><span class="n">03</span>第二个弯路：纯模仿的天花板就是那套规则</h2>
+  <div class="sub">这是整件事最容易被忽略的地方</div>
+
+  <p>如果你只做 SFT（监督学习，让模型模仿规则 AI 的动作），最好的结果是什么？</p>
+
+  <p><strong>是「和规则 AI 一样强，但慢一百倍、还不能解释」。</strong> 因为你训练的目标就是复现它，
+  它的错误你也一起学了，它没覆盖的地方你也不会。</p>
+
+  <p>上一轮的实验已经把这个道理演过一遍了：自对弈打随机 95%，打三行手写 if 只有 49%。
+  <b>模仿的目标有多强，你的天花板就有多高。</b></p>
+
+  <p>所以 SFT 的正确定位是 <strong>warm start（热启动）</strong>，不是终点：</p>
+
+  <table>
+    <thead><tr><th>阶段</th><th>做什么</th><th>得到什么</th><th>天花板</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>① 模仿</td>
+        <td>用规则 AI 的动作做 SFT</td>
+        <td>一个「大致会玩」的初始策略，不用从零探索</td>
+        <td><span class="tag mid">= 规则 AI</span></td>
+      </tr>
+      <tr>
+        <td>② 自对弈</td>
+        <td>用它自己当对手，赢了给正反馈</td>
+        <td>超越规则 AI 的局部改进</td>
+        <td><span class="tag mid">看环境深度</span></td>
+      </tr>
+      <tr>
+        <td>③ 加搜索</td>
+        <td>策略当先验，MCTS 做前向推演</td>
+        <td>真正的质变——这是 AlphaZero 的路</td>
+        <td><span class="tag ok">上限最高</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>第 ③ 步才是关键。规则 AI 是<b>局部贪心</b>：它给每个候选动作打分，选最高的那个，不看两步之后。
+  而搜索能看到「这一步亏、下两步赚」。<strong>这是规则 AI 结构上做不到的事，也是你最该超过它的地方。</strong></p>
+
+  <!-- ===== 4 ===== -->
+  <h2><span class="n">04</span>状态怎么变成 token</h2>
+  <div class="sub">这是唯一需要你亲手设计的部分，也是决定成败的部分</div>
+
+  <p>设计原则：<b>一个实体一个 token，关系交给 attention 自己学。</b></p>
+
+  <table>
+    <thead><tr><th>Token 类型</th><th>数量</th><th>包含字段</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>手牌</td>
+        <td>≤ 20</td>
+        <td>点数（1–13，裴秀要用）、花色、牌名 embedding、是否可用、是否装备</td>
+      </tr>
+      <tr>
+        <td>玩家</td>
+        <td>2–8</td>
+        <td>相对座位、血量/上限、手牌数、装备数、判定区数、身份（可见时）、是否托管</td>
+      </tr>
+      <tr>
+        <td>技能</td>
+        <td>≤ 30</td>
+        <td>技能 embedding、是否已发动、冷却/次数</td>
+      </tr>
+      <tr>
+        <td>全局</td>
+        <td>3–5</td>
+        <td>当前阶段、回合数、牌堆剩余、模式</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>加起来大约 <b>60–70 个 token</b>。注意这里<b>没有像素、没有文字描述</b>——
+  点数就是数字 1–13，牌名就是 embedding 索引。这也是为什么参数可以极小。</p>
+
+  <div class="fig">
+    <svg viewBox="0 0 680 250" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,sans-serif">
+      <defs>
+        <marker id="ar" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M0,0 L7,3.5 L0,7 z" fill="#46b3a4"/>
+        </marker>
+        <marker id="ar2" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M0,0 L7,3.5 L0,7 z" fill="#d9a441"/>
+        </marker>
+      </defs>
+
+      <!-- 左侧：状态 -->
+      <text x="16" y="24" fill="#8b95a7" font-size="11">游戏状态</text>
+      <g font-size="10.5" font-family="ui-monospace,monospace">
+        <rect x="16" y="36" width="120" height="26" rx="5" fill="#121822" stroke="#2b3746"/>
+        <text x="26" y="53" fill="#6fd3c3">手牌 ×8</text>
+        <rect x="16" y="68" width="120" height="26" rx="5" fill="#121822" stroke="#2b3746"/>
+        <text x="26" y="85" fill="#6fd3c3">玩家 ×8</text>
+        <rect x="16" y="100" width="120" height="26" rx="5" fill="#121822" stroke="#2b3746"/>
+        <text x="26" y="117" fill="#6fd3c3">技能 ×3</text>
+        <rect x="16" y="132" width="120" height="26" rx="5" fill="#121822" stroke="#2b3746"/>
+        <text x="26" y="149" fill="#6fd3c3">全局 ×4</text>
+      </g>
+
+      <line x1="142" y1="97" x2="176" y2="97" stroke="#46b3a4" stroke-width="1.5" marker-end="url(#ar)"/>
+
+      <!-- 中间：token 序列 -->
+      <text x="186" y="24" fill="#8b95a7" font-size="11">token 序列 ≈ 70 个</text>
+      <g font-size="9.5" font-family="ui-monospace,monospace">
+        <rect x="186" y="36" width="26" height="26" rx="4" fill="#16202c" stroke="#2b3746"/><text x="194" y="53" fill="#9fb0c4">牌</text>
+        <rect x="215" y="36" width="26" height="26" rx="4" fill="#16202c" stroke="#2b3746"/><text x="223" y="53" fill="#9fb0c4">牌</text>
+        <rect x="244" y="36" width="26" height="26" rx="4" fill="#16202c" stroke="#2b3746"/><text x="252" y="53" fill="#9fb0c4">牌</text>
+        <rect x="273" y="36" width="26" height="26" rx="4" fill="#16202c" stroke="#2b3746"/><text x="281" y="53" fill="#9fb0c4">牌</text>
+        <rect x="302" y="36" width="26" height="26" rx="4" fill="#16202c" stroke="#2b3746"/><text x="310" y="53" fill="#5c6675">…</text>
+
+        <rect x="186" y="68" width="26" height="26" rx="4" fill="#1b2532" stroke="#2b3746"/><text x="194" y="85" fill="#d9a441">人</text>
+        <rect x="215" y="68" width="26" height="26" rx="4" fill="#1b2532" stroke="#2b3746"/><text x="223" y="85" fill="#d9a441">人</text>
+        <rect x="244" y="68" width="26" height="26" rx="4" fill="#1b2532" stroke="#2b3746"/><text x="252" y="85" fill="#d9a441">人</text>
+        <rect x="273" y="68" width="26" height="26" rx="4" fill="#1b2532" stroke="#2b3746"/><text x="281" y="85" fill="#5c6675">…</text>
+
+        <rect x="186" y="100" width="26" height="26" rx="4" fill="#201a2b" stroke="#2b3746"/><text x="194" y="117" fill="#a99ff5">技</text>
+        <rect x="215" y="100" width="26" height="26" rx="4" fill="#201a2b" stroke="#2b3746"/><text x="223" y="117" fill="#a99ff5">技</text>
+        <rect x="244" y="100" width="26" height="26" rx="4" fill="#201a2b" stroke="#2b3746"/><text x="252" y="117" fill="#a99ff5">技</text>
+
+        <rect x="186" y="132" width="26" height="26" rx="4" fill="#1a1f26" stroke="#2b3746"/><text x="194" y="149" fill="#8b95a7">局</text>
+        <rect x="215" y="132" width="26" height="26" rx="4" fill="#1a1f26" stroke="#2b3746"/><text x="223" y="149" fill="#8b95a7">局</text>
+        <rect x="244" y="132" width="26" height="26" rx="4" fill="#1a1f26" stroke="#2b3746"/><text x="252" y="149" fill="#8b95a7">局</text>
+      </g>
+
+      <line x1="334" y1="97" x2="368" y2="97" stroke="#46b3a4" stroke-width="1.5" marker-end="url(#ar)"/>
+
+      <!-- 右侧：网络 -->
+      <rect x="376" y="46" width="120" height="42" rx="8" fill="#121822" stroke="#46b3a4" stroke-opacity=".45"/>
+      <text x="436" y="64" fill="#6fd3c3" font-size="11.5" text-anchor="middle" font-weight="600">Transformer ×4</text>
+      <text x="436" y="79" fill="#5c6675" font-size="9.5" text-anchor="middle">d=128 · 4 heads</text>
+
+      <line x1="436" y1="89" x2="436" y2="99" stroke="#d9a441" stroke-width="1.5" marker-end="url(#ar2)"/>
+
+      <rect x="376" y="100" width="120" height="34" rx="8" fill="#121822" stroke="#d9a441" stroke-opacity=".45"/>
+      <text x="436" y="121" fill="#e2b95f" font-size="11.5" text-anchor="middle" font-weight="600">策略头 + 价值头</text>
+
+      <line x1="500" y1="117" x2="534" y2="117" stroke="#d9a441" stroke-width="1.5" marker-end="url(#ar2)"/>
+
+      <!-- 候选动作 -->
+      <text x="540" y="24" fill="#8b95a7" font-size="11">合法动作候选</text>
+      <g font-size="10" font-family="ui-monospace,monospace">
+        <rect x="540" y="36" width="118" height="22" rx="4" fill="#0f141d" stroke="#2b3746"/>
+        <text x="549" y="51" fill="#9fb0c4">杀 Q → 反贼A</text>
+        <rect x="540" y="62" width="118" height="22" rx="4" fill="#14261f" stroke="#46b3a4" stroke-opacity=".7"/>
+        <text x="549" y="77" fill="#6fd3c3">爵制 弃6+Q</text>
+        <rect x="540" y="88" width="118" height="22" rx="4" fill="#0f141d" stroke="#2b3746"/>
+        <text x="549" y="103" fill="#9fb0c4">过</text>
+      </g>
+      <text x="540" y="132" fill="#5c6675" font-size="9.5">↑ 用状态向量去「指」</text>
+      <text x="540" y="146" fill="#5c6675" font-size="9.5">　 候选数量可变，输出层不变</text>
+
+      <text x="16" y="196" fill="#8b95a7" font-size="11.5" font-weight="600">两个结构对应关系：</text>
+      <text x="16" y="216" fill="#6fd3c3" font-size="11">① 状态是集合 → attention 置换不变，手牌 4 张还是 20 张都是同一个模型</text>
+      <text x="16" y="234" fill="#e2b95f" font-size="11">② 动作是候选集 → 指针网络，候选多少都能选，不用固定长度的 softmax</text>
+    </svg>
+    <div class="cap">左：状态拆成实体 token　中：小型 transformer 编码　右：用状态向量在合法动作候选里做指针选择</div>
+  </div>
+
+  <!-- ===== 5 ===== -->
+  <h2><span class="n">05</span>规模：1–5M，不是 3B</h2>
+  <div class="sub">这个数字可能会让你意外</div>
+
+  <table>
+    <thead><tr><th>配置</th><th>参数量</th><th>够不够</th></tr></thead>
+    <tbody>
+      <tr><td>d=128 · 4 层 · 4 头</td><td>约 0.6M</td><td><span class="tag ok">起步够</span></td></tr>
+      <tr><td>d=256 · 6 层 · 8 头</td><td>约 4M</td><td><span class="tag ok">足够</span></td></tr>
+      <tr><td>d=512 · 12 层 · 8 头</td><td>约 30M</td><td><span class="tag mid">大概率过剩</span></td></tr>
+      <tr><td>3B VLM</td><td>3000M</td><td><span class="tag bad">用不上</span></td></tr>
+    </tbody>
+  </table>
+
+  <p>为什么可以这么小：<b>你的输入里没有像素、没有自然语言。</b>
+  一张牌就是「点数 5、红桃、杀」三个离散值；一个玩家就是五个数字。
+  这些信息的信息量本来就极小，需要的不是参数量，是<b>结构</b>。</p>
+
+  <p>而 3B VLM 是为「理解模糊的视觉和语言」设计的。你这里既没有模糊视觉，也没有语言——
+  用它等于雇一个翻译去做算术。</p>
+
+  <div class="lead-in">
+    <div class="t">顺带一个实际好处</div>
+    <p>70 个 token、4 层的小模型，<b>CPU 上一次前向是亚毫秒级</b>。
+    这意味着自对弈时它不会成为瓶颈——瓶颈会回到引擎（无名杀能不能每秒跑上千局）。
+    用 3B 的话，光推理就把自对弈卡死了。</p>
+  </div>
+
+  <!-- ===== 6 ===== -->
+  <h2><span class="n">06</span>三阶段训练配方</h2>
+  <div class="sub">每一步都有明确的验收标准，不要跳</div>
+
+  <div class="box">
+    <div class="step">
+      <div class="w">S1</div>
+      <div class="b"><b>采数据：让规则 AI 自己打</b>
+        <p>开 <code>test_game</code> 极速模式，跑 1v1（先别碰 8 人局）。<code>bot.js</code> 记录「状态 → 动作」。
+        目标 5–10 万条。这一步<b>不需要读代码</b>，只要它会跑。</p>
+        <span class="out">产出：dataset.jsonl</span>
+      </div>
+    </div>
+    <div class="step">
+      <div class="w">S2</div>
+      <div class="b"><b>SFT 热启动</b>
+        <p>用上面的数据训 policy 头（交叉熵）。验收标准是<b>动作一致率</b>：和规则 AI 选同一个动作的比例。
+        能做到 80–90% 就够了——<b>不要追求 99%</b>，那意味着你在背规则，不是学策略。</p>
+        <span class="out">验收：动作一致率 ≥ 85%</span>
+      </div>
+    </div>
+    <div class="step">
+      <div class="w">S3</div>
+      <div class="b"><b>自对弈 + 规则 AI 当对手池</b>
+        <p>这里才是「超越规则」的地方。对手池里必须混入规则 AI，否则你只会在自己的水平上打转
+        （上一轮那个实验：纯自对弈打随机 95%，打规则 49%）。</p>
+        <span class="out">验收：对规则 AI 胜率 &gt; 50%</span>
+      </div>
+    </div>
+    <div class="step">
+      <div class="w">S4</div>
+      <div class="b"><b>加搜索（可选，但这是质变点）</b>
+        <p>policy 当先验，value 当叶子评估，做 MCTS。规则 AI 是局部贪心，搜索能看两步之后——
+        这是你结构上就能赢它的地方。AlphaZero 的路子。</p>
+        <span class="out">验收：对纯 policy 版本胜率 &gt; 60%</span>
+      </div>
+    </div>
+  </div>
+
+  <p><b>S2 的验收标准特别值得强调。</b>如果你训到 99% 动作一致率，那不是好消息——
+说明模型在<b>背</b>规则 AI 的每一个特判，泛化能力反而更差。85% 左右才是健康区间：
+学到了主干，没学到噪声。</p>
+
+  <!-- ===== 7 ===== -->
+  <h2><span class="n">07</span>裴秀求解器在这里的位置</h2>
+  <div class="sub">它不是替代品，是一个「精确 oracle」</div>
+
+  <p>你现在手上有两个东西，它们不冲突，是分工：</p>
+
+  <table>
+    <thead><tr><th>工具</th><th>擅长</th><th>在训练里干什么</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>裴秀求解器</td>
+        <td>可判定的组合问题，<b>100% 最优</b>、毫秒级、可解释</td>
+        <td>① 给训练数据打「高质量标签」<br>② 在搜索里当终止节点（这个局面直接解出来，不用展开）</td>
+      </tr>
+      <tr>
+        <td>注意力策略</td>
+        <td>模糊局面、长时程、泛化到没见过的武将</td>
+        <td>处理求解器覆盖不到的部分</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>这个组合其实很强：<strong>能精确解的直接解，解不了的交给模型。</strong>
+  而且求解器的输出还能当模型的监督信号——比规则 AI 的标签更干净（规则 AI 会犯错，求解器不会）。</p>
+
+  <!-- ===== 8 ===== -->
+  <h2><span class="n">08</span>什么时候说明这条路走不通</h2>
+
+  <ul>
+    <li><b>动作一致率卡在 60% 上不去</b> → token 化漏了信息（最可能是技能状态或判定区）。先查这个，别急着加参数。</li>
+    <li><b>S3 对规则 AI 胜率长期停在 50%</b> → 环境深度不够，或者对手池里规则 AI 占比太低。</li>
+    <li><b>训练集上很好，换个武将就崩</b> → 过拟合到具体武将名了。检查 embedding 是不是把武将 ID 当成了强特征。</li>
+    <li><b>自对弈跑得比乌龟还慢</b> → 引擎瓶颈，不是模型瓶颈。先解决无名杀的并发/加速。</li>
+  </ul>
+
+  <div class="end">
+    <h3>一句话</h3>
+    <p>「从注意力框架训练」这个方向是对的，但对的理由不是 transformer 强，是
+    <b>三国杀的状态是集合、动作是候选集</b>——这两个结构天然对应 attention 的两端。</p>
+    <p>而那一万行代码，<b>不要读，要跑</b>。它最大的价值不是「告诉你规则是什么」，
+    是「给你一个能赢的对手和一份免费的标签」。读懂它得到的是文档，跑它得到的是数据。</p>
+  </div>
+
+  <div class="foot">
+    参考方向：Set Transformer（置换不变集合编码）、AlphaStar 的实体编码器、AlphaZero 的 policy+value+MCTS、
+    指针网络（变长候选集上的动作选择）。参数估算按 d_model × 层数的常规量级推算，实际以具体实现为准。
+  </div>
+
+</div>
+</body>
+</html>

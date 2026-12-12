@@ -1,0 +1,33 @@
+# ---- Python ----
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pipcache/
+
+# ---- 本地/运行时产物 ----
+.edge_*/
+.workbuddy-ai/
+*.log
+!experiments/logs/*.log
+
+# ---- 大文件：数据、权重、对局产物 ----
+data_rl/
+engine/output/
+bot/dataset*.jsonl
+data/*.jsonl
+!data/val.jsonl
+*.pt
+*.ckpt
+*.pt.bak*
+*.v6bak
+*.dnetbak
+*.v11bak
+*.v12bak
+*.v13bak
+*.timingbak
+
+# ---- 系统 ----
+.DS_Store
+Thumbs.db

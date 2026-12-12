@@ -1,0 +1,11 @@
+[w1] resumed from D:\work buddy\2026-10-27-17-32-18\engine\output\p130_w1_final.pt
+[w1] 30000/187500 loss=0.0000 23.6 局/秒 buf=30000
+[w1] 60000/187500 loss=0.0001 23.0 局/秒 buf=50000
+[w1] ckpt D:\work buddy\2026-10-27-17-32-18\engine\output\p130_w1_ckpt60000.pt
+[w1] 90000/187500 loss=0.0442 24.4 局/秒 buf=50000
+[w1] 120000/187500 loss=0.0445 25.6 局/秒 buf=50000
+[w1] ckpt D:\work buddy\2026-10-27-17-32-18\engine\output\p130_w1_ckpt120000.pt
+[w1] 150000/187500 loss=0.0768 26.1 局/秒 buf=50000
+[w1] 180000/187500 loss=0.0008 25.7 局/秒 buf=50000
+[w1] ckpt D:\work buddy\2026-10-27-17-32-18\engine\output\p130_w1_ckpt187500.pt
+[w1] done 187500 局 dist={'fan': 127258, 'zhu': 60242} saved

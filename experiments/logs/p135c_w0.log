@@ -1,0 +1,6 @@
+[w0] resumed from D:\work buddy\2026-10-27-17-32-18\engine\output\p135_w0_ckpt75000.pt
+[w0] 25000/75000 loss=0.5038 40.5 局/秒 buf=25000
+[w0] 50000/75000 loss=0.2760 34.8 局/秒 buf=50000
+[w0] 75000/75000 loss=0.4509 32.8 局/秒 buf=50000
+[w0] ckpt D:\work buddy\2026-10-27-17-32-18\engine\output\p135_w0_ckpt75000.pt
+[w0] done 75000 局 dist={'fan': 29308, 'zhu': 45692}

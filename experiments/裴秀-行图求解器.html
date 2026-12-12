@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>裴秀 · 行图求解器</title>
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#121822; --panel2:#0f141d; --line:#232c3a;
+    --tx:#e8ecf3; --mut:#8b95a7; --dim:#5c6675;
+    --red:#e0533f; --gold:#d9a441; --cyan:#46b3a4; --violet:#8b7ff0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 600px at 15% -10%, #17202e 0%, var(--bg) 55%);
+    color:var(--tx); min-height:100vh; padding:28px 20px 60px;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:14px; line-height:1.6;
+  }
+  .wrap{max-width:1180px;margin:0 auto}
+  header{margin-bottom:22px;display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+  h1{font-size:24px;font-weight:700;letter-spacing:.5px}
+  h1 em{font-style:normal;color:var(--gold)}
+  .sub{color:var(--mut);font-size:13px}
+  .grid{display:grid;grid-template-columns:1fr 1.15fr;gap:16px;align-items:start}
+  @media(max-width:880px){.grid{grid-template-columns:1fr}}
+  .card{
+    background:linear-gradient(180deg,var(--panel) 0%,var(--panel2) 100%);
+    border:1px solid var(--line);border-radius:14px;padding:16px 16px 18px;
+  }
+  .card + .card{margin-top:16px}
+  .card h2{font-size:13px;font-weight:600;color:var(--mut);letter-spacing:1.2px;
+    text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .card h2::before{content:"";width:3px;height:12px;background:var(--gold);border-radius:2px}
+  textarea{
+    width:100%;background:#0a0e15;border:1px solid var(--line);border-radius:10px;
+    color:var(--tx);padding:10px 12px;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;
+    resize:vertical;min-height:64px;outline:none;line-height:1.7;
+  }
+  textarea:focus{border-color:#3a4a60;box-shadow:0 0 0 3px rgba(70,179,164,.08)}
+  .hint{color:var(--dim);font-size:12px;margin-top:6px}
+  .qpts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .qp{
+    background:#1a2130;border:1px solid var(--line);color:var(--tx);border-radius:8px;
+    padding:5px 10px;font-size:13px;cursor:pointer;transition:.12s;font-weight:600;
+    font-family:ui-monospace,Menlo,Consolas,monospace;
+  }
+  .qp:hover{background:#222c3d;border-color:#39465c;transform:translateY(-1px)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .row label{color:var(--mut);font-size:13px}
+  select{background:#0a0e15;border:1px solid var(--line);color:var(--tx);
+    border-radius:8px;padding:6px 9px;font-size:13px;outline:none}
+  .chk{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:13px;cursor:pointer;user-select:none}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+  .chip{
+    display:flex;align-items:center;gap:6px;border-radius:9px;padding:5px 9px 5px 6px;
+    border:1px solid var(--line);background:#151c28;font-size:13px;cursor:pointer;
+    transition:.12s;user-select:none;
+  }
+  .chip .p{
+    background:#0a0e15;border-radius:6px;min-width:26px;text-align:center;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;font-size:12px;
+    padding:2px 4px;color:var(--gold);
+  }
+  .chip.kill .p{color:var(--red)}
+  .chip.off{opacity:.32;text-decoration:line-through}
+  .chip:hover{border-color:#39465c}
+  .stats{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .stat{flex:1;min-width:96px;background:#0d131c;border:1px solid var(--line);
+    border-radius:11px;padding:10px 12px}
+  .stat b{display:block;font-size:24px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+  .stat span{font-size:11px;color:var(--mut);letter-spacing:.5px}
+  .stat.d b{color:var(--cyan)}
+  .stat.k b{color:var(--red)}
+  .stat.f b{color:var(--gold)}
+  .steps{display:flex;flex-direction:column;gap:0}
+  .step{display:flex;gap:12px;padding:9px 0;border-bottom:1px dashed #1b2331;position:relative}
+  .step:last-child{border-bottom:none}
+  .step .idx{color:var(--dim);font-size:12px;width:20px;text-align:right;
+    font-family:ui-monospace,monospace;padding-top:3px}
+  .step .pt{
+    width:38px;height:38px;flex:none;border-radius:9px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;
+    background:#0a0e15;border:1px solid var(--line);color:var(--tx);
+  }
+  .step.is-kill .pt{color:var(--red);border-color:#4a2620;background:#170e0c}
+  .step .body{flex:1;min-width:0}
+  .step .nm{font-size:13px;color:var(--tx)}
+  .step .nm .d{color:var(--dim);font-size:12px;margin-left:4px}
+  .tags{display:flex;gap:5px;margin-top:3px;flex-wrap:wrap}
+  .tag{font-size:11px;padding:1px 7px;border-radius:20px;letter-spacing:.3px}
+  .tag.draw{background:rgba(70,179,164,.14);color:#6fd3c3;border:1px solid rgba(70,179,164,.3)}
+  .tag.free{background:rgba(224,83,63,.14);color:#f0806e;border:1px solid rgba(224,83,63,.3)}
+  .tag.none{background:#141a24;color:var(--dim);border:1px solid #1e2734}
+  .empty{color:var(--dim);font-size:13px;padding:8px 0}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{text-align:left;color:var(--dim);font-weight:500;font-size:11px;
+    letter-spacing:.6px;padding:0 6px 7px;border-bottom:1px solid var(--line)}
+  td{padding:7px 6px;border-bottom:1px solid #171e29;vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  .up{color:var(--cyan);font-weight:600}
+  .down{color:#7a8494}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+  .pill{display:inline-block;background:#0a0e15;border:1px solid var(--line);
+    border-radius:6px;padding:1px 6px;font-family:ui-monospace,monospace;font-size:12px}
+  .ref{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin-top:4px}
+  .refcell{background:#0d131c;border:1px solid var(--line);border-radius:8px;padding:6px 7px}
+  .refcell .h{font-family:ui-monospace,monospace;font-weight:700;color:var(--gold);font-size:12px}
+  .refcell .l{font-size:10.5px;color:var(--dim);line-height:1.45;margin-top:2px;word-break:break-all}
+  .note{background:rgba(217,164,65,.06);border:1px solid rgba(217,164,65,.2);
+    border-radius:10px;padding:10px 12px;font-size:12.5px;color:#c9bda0;margin-top:12px;line-height:1.65}
+  .note b{color:var(--gold)}
+  .warn{background:rgba(224,83,63,.07);border:1px solid rgba(224,83,63,.22);
+    border-radius:10px;padding:10px 12px;font-size:12.5px;color:#d8a99f;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>裴秀 · <em>行图</em> 求解器</h1>
+    <div class="sub">输入手牌，直接给你最优出牌顺序 + 爵制该换什么点数</div>
+  </header>
+
+  <div class="grid">
+    <!-- 左：输入 -->
+    <div>
+      <div class="card">
+        <h2>手牌</h2>
+        <textarea id="hand" spellcheck="false" placeholder="例：杀Q 杀6 闪2 桃A 无中8&#10;也可以只写点数：Q 6 2 A 8"></textarea>
+        <div class="hint">格式：牌名 + 点数，空格分隔。纯数字也行。A=1、J=11、Q=12、K=13</div>
+        <div class="qpts" id="qpts"></div>
+        <div class="row">
+          <label>行图已记录</label>
+          <select id="r0"></select>
+          <label class="chk"><input type="checkbox" id="crossbow"> 有诸葛连弩</label>
+        </div>
+        <div class="row">
+          <label>目标</label>
+          <select id="mode">
+            <option value="draw">最大过牌（摸牌优先）</option>
+            <option value="kill">最大连杀（多刀优先）</option>
+            <option value="balance">平衡</option>
+          </select>
+        </div>
+        <div class="chips" id="chips"></div>
+        <div class="hint" id="chipHint">点牌可切换「本回合出 / 留着不出」，默认全部可出</div>
+      </div>
+
+      <div class="card">
+        <h2>点数关系速查</h2>
+        <div class="ref" id="ref"></div>
+        <div class="note">
+          <b>A（1）是万能牌</b>：任何点数都能整除它 → 出 A 必摸牌；反过来任何点数都是它的倍数 → 从 A 起手，下一张任何牌都无次数限制。<br>
+          <b>Q（12）约数最多</b>：1/2/3/4/6/12 六个，是起手最优的「摸牌发动机」。<br>
+          <b>6 是枢纽</b>：约数 1/2/3/6，倍数 6/12，上下都能走。
+        </div>
+      </div>
+    </div>
+
+    <!-- 右：输出 -->
+    <div>
+      <div class="card">
+        <h2>最优出牌顺序</h2>
+        <div class="stats">
+          <div class="stat d"><b id="sDraw">0</b><span>摸牌张数</span></div>
+          <div class="stat k"><b id="sKill">0</b><span>可出杀</span></div>
+          <div class="stat f"><b id="sFree">0</b><span>其中不限次</span></div>
+        </div>
+        <div class="steps" id="steps"><div class="empty">等待输入手牌…</div></div>
+        <div id="warnBox"></div>
+      </div>
+
+      <div class="card">
+        <h2>爵制 · 该换什么点数</h2>
+        <div id="jue"><div class="empty">弃至少 2 张牌，获得一张指定点数的牌（点数 = 弃牌点数之和 mod 13，余 0 取 K）。不改变行图记录。</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 裴秀「行图 / 爵制」求解核心
+// 规则（移动版·修改版）：
+//   行图（锁定技）：使用牌结算后记录此牌点数 r。
+//     · 使用牌时，若 此牌点数 d 整除 r（d 是 r 的约数）→ 摸一张牌
+//     · 若已有记录 r，使用点数为 r 的倍数（r 整除 d）的牌 → 无次数限制
+//   爵制：出牌阶段，可弃置 >=2 张牌，从牌堆随机获得一张点数为 x 的牌，
+//         x = 弃牌点数之和 mod 13，余 0 则取 13。可无限次发动，不改变行图记录。
+
+const POINT_NAMES = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
+const pointLabel = p => POINT_NAMES[p] || String(p);
+
+const divisorsOf = r => {
+  const out = [];
+  for (let d = 1; d <= 13; d++) if (r % d === 0) out.push(d);
+  return out;
+};
+
+const multiplesOf = r => {
+  const out = [];
+  for (let d = r; d <= 13; d += r) out.push(d);
+  return out;
+};
+
+// ---------------------------------------------------------------- 行图链求解
+/**
+ * @param cards  [{point:1..13, isKill:bool, name:string, excluded:bool}]
+ * @param r0     当前「行图」已记录的点数；0 表示本回合尚未记录
+ * @param opts   {draw, freeKill, play, crossbow}  权重 / 是否有连弩
+ * @returns {score, path:[{point,isKill,draw,free,drawTotal,killTotal}], draws, freeKills, kills}
+ */
+function solveChain(cards, r0, opts = {}) {
+  const w = { draw: 100, freeKill: 10, play: 0, ...opts };
+  const crossbow = !!w.crossbow;
+
+  // 按 (点数, 是否杀) 分桶，减少状态数
+  const bucketMap = new Map();
+  for (const c of cards) {
+    if (c.excluded) continue;
+    const k = c.point * 2 + (c.isKill ? 1 : 0);
+    if (!bucketMap.has(k)) bucketMap.set(k, { point: c.point, isKill: !!c.isKill, count: 0 });
+    bucketMap.get(k).count++;
+  }
+  const buckets = [...bucketMap.values()];
+  const n = buckets.length;
+  if (!n) return { score: 0, path: [], draws: 0, freeKills: 0, kills: 0 };
+
+  const counts = buckets.map(b => b.count);
+  const memo = new Map();
+
+  // 返回 {score, choice, draw, free}
+  function rec(r, quotaUsed) {
+    const key = counts.join(',') + '|' + r + '|' + (quotaUsed ? 1 : 0);
+    const hit = memo.get(key);
+    if (hit) return hit;
+
+    let best = { score: 0, choice: -1, draw: 0, free: false };
+    for (let i = 0; i < n; i++) {
+      if (counts[i] <= 0) continue;
+      const b = buckets[i];
+      const d = b.point;
+      const draw = r > 0 && r % d === 0;
+      const free = r > 0 && d % r === 0;
+
+      let q = quotaUsed;
+      if (b.isKill && !free && !crossbow) {
+        if (q) continue;          // 本回合的【杀】次数已用尽
+        q = true;
+      }
+
+      counts[i]--;
+      const sub = rec(d, q);
+      counts[i]++;
+
+      const sc =
+        sub.score +
+        (draw ? w.draw : 0) +
+        (b.isKill && free ? w.freeKill : 0) +
+        w.play;
+
+      if (sc > best.score) best = { score: sc, choice: i, draw, free };
+    }
+    memo.set(key, best);
+    return best;
+  }
+
+  rec(r0, false);
+  const root = memo.get(counts.join(',') + '|' + r0 + '|0') || { score: 0 };
+
+  // 沿 memo 回溯出路径
+  const path = [];
+  let r = r0, quota = false;
+  while (true) {
+    const st = memo.get(counts.join(',') + '|' + r + '|' + (quota ? 1 : 0));
+    if (!st || st.choice < 0) break;
+    const b = buckets[st.choice];
+    if (b.isKill && !st.free && !crossbow) quota = true;
+    counts[st.choice]--;
+    path.push({ point: b.point, isKill: b.isKill, draw: st.draw, free: st.free });
+    r = b.point;
+  }
+
+  let d = 0, f = 0, k = 0;
+  for (const s of path) {
+    if (s.draw) d++;
+    if (s.isKill) { k++; if (s.free) f++; }
+    s.drawTotal = d; s.freeTotal = f;
+  }
+
+  return { score: root.score, path, draws: d, freeKills: f, kills: k };
+}
+
+// ---------------------------------------------------------------- 爵制 弃牌表
+/**
+ * 枚举「弃置 >=2 张牌 → 获得点数 x」的所有可行 x，并给出代价最小的弃牌组合。
+ * @param cards 全部手牌（含被行图链保留的牌）
+ * @param costOf (card) => number，弃掉它的“心疼程度”
+ * @returns Map<targetPoint(1..13), {cards:[...], count, cost, sum}>
+ */
+function jueZhiTable(cards, costOf) {
+  const items = cards.map((c, i) => ({ ...c, idx: i, cost: costOf ? costOf(c) : 1 }));
+  const INF = Infinity;
+  // dp[residue][min(count,2)] = min cost
+  const dp = Array.from({ length: 13 }, () => [INF, INF, INF]);
+  const par = Array.from({ length: items.length + 1 }, () =>
+    Array.from({ length: 13 }, () => [null, null, null])
+  );
+  dp[0][0] = 0;
+
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    const nd = dp.map(row => row.slice());
+    const np = par[i + 1];
+    for (let res = 0; res < 13; res++) {
+      for (let k = 0; k < 3; k++) {
+        if (dp[res][k] === INF) continue;
+        const nr = (res + it.point) % 13;
+        const nk = Math.min(k + 1, 2);
+        const nc = dp[res][k] + it.cost;
+        if (nc < nd[nr][nk]) {
+          nd[nr][nk] = nc;
+          np[nr][nk] = { from: [res, k], item: i };
+        }
+      }
+    }
+    for (let res = 0; res < 13; res++) for (let k = 0; k < 3; k++) dp[res][k] = nd[res][k];
+  }
+
+  const out = new Map();
+  for (let res = 0; res < 13; res++) {
+    const cost = dp[res][2];
+    if (cost === INF) continue;
+    const target = res === 0 ? 13 : res;
+    // 回溯
+    const picked = [];
+    let cur = [res, 2];
+    for (let i = items.length; i > 0; i--) {
+      const p = par[i][cur[0]][cur[1]];
+      if (p && p.item === i - 1) {
+        picked.push(items[p.item]);
+        cur = p.from;
+      }
+    }
+    if (picked.length < 2) continue;
+    const sum = picked.reduce((a, c) => a + c.point, 0);
+    out.set(target, { cards: picked, count: picked.length, cost, sum });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- 爵制 建议
+/**
+ * 对每个可获得的点数，模拟「弃掉这些牌 + 得到一张该点数的牌」后重算行图链，
+ * 返回按收益排序的建议。爵制不改变行图记录，所以只重算手牌。
+ */
+function jueZhiAdvice(cards, r0, opts = {}) {
+  const base = solveChain(cards, r0, opts);
+  const allowDefense = !!opts.allowDefenseDiscard;
+
+  // 每张牌对最优链的边际贡献：抽掉它，最优链会掉多少分
+  const marginal = cards.map((_, i) => {
+    const without = cards.filter((__, j) => j !== i);
+    return base.score - solveChain(without, r0, opts).score;
+  });
+
+  // 默认把桃/闪/无懈和被玩家标记保留的牌视为「不可弃」
+  const costOf = c => {
+    if (c.excluded) return Infinity;
+    if (c.defense && !allowDefense) return Infinity;
+    const m = c.idx >= 0 ? marginal[c.idx] : 0;
+    return 1 + m * 10;
+  };
+
+  let table = jueZhiTable(cards, costOf);
+  let relaxed = false;
+  if (!table.size) {
+    // 全手牌都是防守牌：放开限制再算一次
+    relaxed = true;
+    table = jueZhiTable(cards, c => (c.excluded ? Infinity : 1 + (c.idx >= 0 ? marginal[c.idx] : 0) * 10));
+  }
+
+  const out = [];
+  for (const [target, v] of table) {
+    const killed = new Set(v.cards.map(c => c.idx));
+    const rest = cards.filter((_, i) => !killed.has(i));
+    rest.push({ point: target, name: '爵制所得', isKill: false, defense: false, excluded: false });
+    const after = solveChain(rest, r0, opts);
+    out.push({
+      target,
+      discard: v.cards,
+      sum: v.sum,
+      cost: v.cost,
+      usesDefense: v.cards.some(c => c.defense),
+      draws: after.draws,
+      kills: after.kills,
+      freeKills: after.freeKills,
+      dDraw: after.draws - base.draws,
+      dKill: after.kills - base.kills,
+      dScore: after.score - base.score,
+      chain: after,
+    });
+  }
+  out.sort((a, b) => (b.dScore - a.dScore) || (a.cost - b.cost));
+  return { base, advice: out, relaxed };
+}
+
+// ---------------------------------------------------------------- 输入解析
+function parseHand(text) {
+  const tokens = text.split(/[\s,，、;；]+/).filter(Boolean);
+  const cards = [];
+  for (const tk of tokens) {
+    let t = tk.replace(/[【】\[\]()]/g, '');
+    let point = 0;
+    let name = '';
+
+    // 末尾是 A/J/Q/K 或数字
+    const mEnd = t.match(/^(.*?)(10|[1-9]|[AJQK])$/i);
+    if (mEnd) {
+      const tail = mEnd[2].toUpperCase();
+      point = tail === 'A' ? 1 : tail === 'J' ? 11 : tail === 'Q' ? 12 : tail === 'K' ? 13 : Number(tail);
+      name = mEnd[1];
+    } else {
+      const mStart = t.match(/^(10|[1-9]|[AJQK])(.*)$/i);
+      if (mStart) {
+        const head = mStart[1].toUpperCase();
+        point = head === 'A' ? 1 : head === 'J' ? 11 : head === 'Q' ? 12 : head === 'K' ? 13 : Number(head);
+        name = mStart[2];
+      }
+    }
+    if (point < 1 || point > 13) continue;
+    name = name.replace(/[（(].*?[)）]/g, '').trim();
+    cards.push({
+      point,
+      name: name || '未知牌',
+      isKill: /杀/.test(name),
+      defense: /桃|闪|无懈/.test(name),
+      excluded: false,
+    });
+  }
+  return cards;
+}
+
+function formatChain(res, r0) {
+  const lines = [];
+  lines.push(`起点：行图记录 = ${r0 ? pointLabel(r0) : '无（首张牌不触发任何效果）'}`);
+  res.path.forEach((s, i) => {
+    const tags = [];
+    if (s.draw) tags.push('摸1张');
+    if (s.free) tags.push('无次数限制');
+    lines.push(
+      `${String(i + 1).padStart(2, ' ')}. 出【${pointLabel(s.point)}】${s.isKill ? '（杀）' : ''}  ${tags.length ? '→ ' + tags.join(' + ') : '→ —'}`
+    );
+  });
+  lines.push(`合计：摸 ${res.draws} 张，可出杀 ${res.kills} 张（其中 ${res.freeKills} 张无次数限制）`);
+  return lines.join('\n');
+}
+
+
+/* ============================== UI ============================== */
+const $ = id => document.getElementById(id);
+const MODES = {
+  draw:    { draw: 100, freeKill: 10, play: 0 },
+  kill:    { draw: 1,   freeKill: 100, play: 2 },
+  balance: { draw: 10,  freeKill: 10, play: 0 },
+};
+
+let cards = [];
+
+// 快捷点数按钮
+const qpBox = $('qpts');
+for (let p = 1; p <= 13; p++) {
+  const b = document.createElement('button');
+  b.className = 'qp';
+  b.textContent = pointLabel(p);
+  b.onclick = () => {
+    const ta = $('hand');
+    ta.value = (ta.value.trim() ? ta.value.trim() + ' ' : '') + pointLabel(p);
+    render();
+  };
+  qpBox.appendChild(b);
+}
+
+// 行图记录下拉
+const r0sel = $('r0');
+r0sel.innerHTML = '<option value="0">无（本回合还没出牌）</option>' +
+  Array.from({ length: 13 }, (_, i) =>
+    `<option value="${i + 1}">${pointLabel(i + 1)}</option>`).join('');
+
+// 速查表
+$('ref').innerHTML = Array.from({ length: 13 }, (_, i) => {
+  const p = i + 1;
+  const dv = divisorsOf(p).filter(d => d !== p);
+  const ml = multiplesOf(p).filter(d => d !== p);
+  return `<div class="refcell">
+    <div class="h">${pointLabel(p)}</div>
+    <div class="l">约 ${dv.length ? dv.map(pointLabel).join(' ') : '—'}</div>
+    <div class="l">倍 ${ml.length ? ml.map(pointLabel).join(' ') : '—'}</div>
+  </div>`;
+}).join('');
+
+function opts() {
+  return { ...MODES[$('mode').value], crossbow: $('crossbow').checked };
+}
+
+function renderChips() {
+  const box = $('chips');
+  box.innerHTML = '';
+  cards.forEach((c, i) => {
+    const el = document.createElement('div');
+    el.className = 'chip' + (c.isKill ? ' kill' : '') + (c.excluded ? ' off' : '');
+    el.innerHTML = `<span class="p">${pointLabel(c.point)}</span><span>${c.name}</span>`;
+    el.onclick = () => { cards[i].excluded = !cards[i].excluded; render(); };
+    box.appendChild(el);
+  });
+}
+
+function render() {
+  const txt = $('hand').value;
+  const fresh = parseHand(txt);
+  // 保留上一轮的 excluded 状态（按 点数+牌名 对齐）
+  fresh.forEach(c => {
+    const old = cards.find(o => o.point === c.point && o.name === c.name && o._used !== true);
+    if (old) { c.excluded = old.excluded; old._used = true; }
+  });
+  cards = fresh;
+  renderChips();
+
+  const r0 = Number(r0sel.value) || 0;
+  const o = opts();
+  const res = solveChain(cards, r0, o);
+
+  $('sDraw').textContent = res.draws;
+  $('sKill').textContent = res.kills;
+  $('sFree').textContent = res.freeKills;
+
+  const steps = $('steps');
+  if (!res.path.length) {
+    steps.innerHTML = '<div class="empty">当前手牌无法构成任何行图链。</div>';
+  } else {
+    steps.innerHTML = res.path.map((s, i) => {
+      const tags = [];
+      if (s.draw) tags.push('<span class="tag draw">摸 1 张</span>');
+      if (s.free) tags.push('<span class="tag free">无次数限制</span>');
+      if (!s.draw && !s.free) tags.push('<span class="tag none">无触发</span>');
+      const nm = s.isKill ? '【杀】' : '';
+      return `<div class="step ${s.isKill ? 'is-kill' : ''}">
+        <div class="idx">${i + 1}</div>
+        <div class="pt">${pointLabel(s.point)}</div>
+        <div class="body">
+          <div class="nm">${nm || '使用牌'} <span class="d">点数 ${pointLabel(s.point)}</span></div>
+          <div class="tags">${tags.join('')}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // 提醒：链里消耗了防守牌
+  const usedDef = cards.filter(c => !c.excluded && c.defense &&
+    res.path.some(s => s.point === c.point));
+  $('warnBox').innerHTML = usedDef.length
+    ? `<div class="warn">注意：这条链里用掉了 ${usedDef.map(c => c.name + pointLabel(c.point)).join('、')}。如果不想消耗防守牌，点掉它再算一次。</div>`
+    : '';
+
+  renderJue(r0, o);
+}
+
+function renderJue(r0, o) {
+  const box = $('jue');
+  if (!cards.length) { box.innerHTML = '<div class="empty">先输入手牌。</div>'; return; }
+
+  const { base, advice, relaxed } = jueZhiAdvice(cards, r0, o);
+  if (!advice.length) {
+    box.innerHTML = '<div class="empty">手牌太少，凑不出「至少 2 张」的弃牌组合。</div>';
+    return;
+  }
+
+  const good = advice.filter(a => a.dScore > 0);
+  const head = good.length
+    ? `<div class="note" style="margin-top:0;margin-bottom:12px">
+         发动爵制：弃 <b>${good[0].discard.map(c => c.name + pointLabel(c.point)).join(' + ')}</b>
+         → 换到点数 <b>${pointLabel(good[0].target)}</b> 的牌。
+       </div>`
+    : `<div class="empty" style="margin-bottom:10px">
+         这些牌每一张在最优链里都有用，<b style="color:var(--gold)">爵制换牌是亏的</b>——直接打链。
+       </div>`;
+
+  const rows = advice.slice(0, 9).map(a => {
+    const combo = a.discard.map(c => `${c.name}${pointLabel(c.point)}`).join(' + ');
+    const cls = a.dScore > 0 ? 'up' : 'down';
+    const dd = `${a.dDraw > 0 ? '+' : ''}${a.dDraw}`;
+    const dk = `${a.dKill > 0 ? '+' : ''}${a.dKill}`;
+    return `<tr>
+      <td><span class="pill" style="color:var(--gold)">${pointLabel(a.target)}</span></td>
+      <td class="mono">${combo}<span style="color:var(--dim)"> = ${a.sum}</span></td>
+      <td style="text-align:center">${a.draws}<span class="${cls}" style="font-size:11px"> ${dd}</span></td>
+      <td style="text-align:center">${a.kills}<span class="${cls}" style="font-size:11px"> ${dk}</span></td>
+    </tr>`;
+  }).join('');
+
+  box.innerHTML = head + `
+    <table>
+      <thead><tr>
+        <th style="width:50px">换到</th><th>弃掉</th>
+        <th style="width:66px;text-align:center">摸牌</th>
+        <th style="width:66px;text-align:center">可出杀</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="hint" style="margin-top:10px">
+      基线：摸 ${base.draws} 张 / 可出杀 ${base.kills} 张。数字后是相对基线的增减。
+      换到的是该点数的随机一张牌，这里按非【杀】保守估算。注意：只按行图链收益算，没有计算牌本身强弱（比如无中生有、装备的价值要你自己权衡）。${relaxed ? '（手牌全是防守牌，已放开「不弃桃/闪/无懈」限制）' : '（默认不推荐弃桃 / 闪 / 无懈）'}
+    </div>`;
+}
+
+let debounceTimer = null;
+$('hand').addEventListener('input', () => {
+  cards = [];
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(render, 180);
+});
+r0sel.addEventListener('change', () => { cards = []; render(); });
+$('mode').addEventListener('change', render);
+$('crossbow').addEventListener('change', render);
+
+// 初始示例
+$('hand').value = '杀Q 杀6 闪2 桃A 杀8 杀4';
+render();
+</script>
+</body>
+</html>

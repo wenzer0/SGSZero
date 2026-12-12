@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三国杀 AI 深度调研 · 从裴秀说起</title>
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#121822; --panel2:#0f141d; --line:#232c3a;
+    --tx:#e8ecf3; --mut:#8b95a7; --dim:#5c6675;
+    --red:#e0533f; --gold:#d9a441; --cyan:#46b3a4; --violet:#8b7ff0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 700px at 12% -8%, #182231 0%, var(--bg) 55%);
+    color:var(--tx); padding:44px 22px 90px;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:15px; line-height:1.85; letter-spacing:.2px;
+  }
+  .wrap{max-width:860px;margin:0 auto}
+
+  .kicker{color:var(--gold);font-size:12px;letter-spacing:3px;font-weight:600;margin-bottom:14px}
+  h1{font-size:31px;line-height:1.35;font-weight:700;letter-spacing:.5px;margin-bottom:14px}
+  h1 em{font-style:normal;color:var(--gold)}
+  .lede{color:var(--mut);font-size:15px;line-height:1.9;padding-bottom:26px;border-bottom:1px solid var(--line)}
+  .meta{color:var(--dim);font-size:12.5px;margin-top:12px;letter-spacing:.5px}
+
+  h2{font-size:20px;font-weight:700;margin:52px 0 6px;letter-spacing:.4px;display:flex;align-items:baseline;gap:10px}
+  h2 .n{color:var(--gold);font-size:13px;font-family:ui-monospace,monospace;letter-spacing:1px;opacity:.85}
+  h2 + .sub{color:var(--dim);font-size:13.5px;margin-bottom:20px}
+  h3{font-size:16px;font-weight:600;margin:30px 0 8px;color:#dbe2ee}
+  h3::before{content:"▸ ";color:var(--cyan);font-size:12px}
+  p{margin:12px 0;color:#cfd7e3}
+  p b, li b{color:#fff;font-weight:600}
+  strong{color:var(--gold);font-weight:600}
+  ul,ol{margin:12px 0 12px 22px;color:#cfd7e3}
+  li{margin:7px 0}
+  code{background:#1a2130;border:1px solid var(--line);border-radius:5px;padding:1px 6px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:#8fd6c8}
+
+  .box{background:linear-gradient(180deg,var(--panel) 0%,var(--panel2) 100%);
+    border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:20px 0}
+  .box.tight{padding:14px 18px}
+  .box .t{font-size:12px;letter-spacing:1.6px;color:var(--dim);font-weight:600;margin-bottom:8px}
+
+  .lead-in{background:rgba(217,164,65,.06);border:1px solid rgba(217,164,65,.22);
+    border-left:3px solid var(--gold);border-radius:0 10px 10px 0;padding:16px 20px;margin:22px 0}
+  .lead-in .t{color:var(--gold);font-size:12px;letter-spacing:1.5px;font-weight:600;margin-bottom:6px}
+  .lead-in p{color:#ded3b8;margin:6px 0}
+
+  .quote{border-left:2px solid var(--line);padding:4px 0 4px 16px;margin:16px 0;color:var(--mut);font-size:14px}
+  .quote b{color:#c9d3e0}
+
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13.5px}
+  th{text-align:left;color:var(--dim);font-weight:500;font-size:11.5px;letter-spacing:1px;
+    padding:0 10px 9px;border-bottom:1px solid var(--line);text-transform:uppercase}
+  td{padding:11px 10px;border-bottom:1px solid #171e29;vertical-align:top;color:#cfd7e3;line-height:1.65}
+  tr:last-child td{border-bottom:none}
+  td:first-child{color:#fff;font-weight:600;white-space:nowrap}
+  .tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:20px;letter-spacing:.4px;white-space:nowrap}
+  .tag.ok{background:rgba(70,179,164,.14);color:#6fd3c3;border:1px solid rgba(70,179,164,.3)}
+  .tag.mid{background:rgba(217,164,65,.14);color:#e2b95f;border:1px solid rgba(217,164,65,.3)}
+  .tag.bad{background:rgba(224,83,63,.13);color:#f0806e;border:1px solid rgba(224,83,63,.28)}
+
+  .cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+  @media(max-width:720px){.cards3{grid-template-columns:1fr}}
+  .mini{background:#0f141d;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .mini .h{font-size:13.5px;font-weight:700;color:#fff;margin-bottom:6px}
+  .mini .h span{color:var(--gold);font-family:ui-monospace,monospace;font-size:12px;margin-right:6px}
+  .mini p{font-size:12.8px;color:var(--mut);margin:0;line-height:1.7}
+
+  .pit{display:flex;gap:14px;padding:13px 0;border-bottom:1px dashed #1b2331}
+  .pit:last-child{border-bottom:none}
+  .pit .num{flex:none;width:26px;height:26px;border-radius:7px;background:#1a2130;border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-family:ui-monospace,monospace;
+    font-size:12px;color:var(--red);font-weight:700}
+  .pit .b{flex:1}
+  .pit .b b{color:#fff;font-size:14px}
+  .pit .b p{margin:3px 0 0;font-size:13.3px;color:var(--mut);line-height:1.7}
+
+  .stage{display:flex;gap:14px;margin:0 0 2px;padding:16px 0;border-bottom:1px solid #171e29}
+  .stage:last-child{border-bottom:none}
+  .stage .badge{flex:none;width:46px;text-align:center}
+  .stage .badge .p{font-family:ui-monospace,monospace;font-size:11px;color:var(--dim);letter-spacing:1px}
+  .stage .badge .c{width:26px;height:26px;margin:4px auto 0;border-radius:50%;
+    border:1px solid var(--line);display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:700;color:var(--cyan)}
+  .stage.done .badge .c{background:rgba(70,179,164,.15);border-color:rgba(70,179,164,.45)}
+  .stage .b b{color:#fff;font-size:14.5px}
+  .stage .b p{margin:4px 0 0;font-size:13.3px;color:var(--mut);line-height:1.72}
+
+  .fig{margin:24px 0 10px;background:#0d131c;border:1px solid var(--line);border-radius:14px;padding:14px 10px 8px}
+  .fig svg{display:block;width:100%;height:auto}
+  .cap{color:var(--dim);font-size:12.5px;text-align:center;margin-top:8px;line-height:1.7}
+
+  .end{background:linear-gradient(135deg,rgba(217,164,65,.08),rgba(70,179,164,.05));
+    border:1px solid rgba(217,164,65,.25);border-radius:14px;padding:22px 24px;margin:34px 0 0}
+  .end h3{margin-top:0}
+  .end h3::before{content:""}
+  .end p{color:#ded3b8}
+  .foot{color:var(--dim);font-size:12px;margin-top:40px;padding-top:18px;border-top:1px solid var(--line);line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">深度调研 / 2026-10</div>
+  <h1>想训一个陪你打三国杀的 AI，<br>但<em>裴秀</em>这件事，训练是错的解法</h1>
+  <div class="lede">
+    我把你的想法拆成了三个不同的问题，分别对应三条完全不同的技术路线。结论先说：
+    <b>裴秀那套“约数 / 倍数 / 余数”的运算，是一个能精确求解的组合优化问题</b>，不需要任何训练数据，
+    写个求解器就是 100% 最优——我已经先把它做出来给你了（见文末）。
+    而“陪你打”的那部分，三国杀在学术上是<b>一片空白</b>，没有 DouZero 那样的现成基线可以抄，
+    所以路要自己选。
+  </div>
+  <div class="meta">调研范围：裴秀技能机制 · 无名杀开源生态 · 非完美信息博弈研究现状 · 四条技术路线可行性</div>
+
+  <!-- ============ 1 ============ -->
+  <h2><span class="n">01</span>先把问题拆开：你说的“AI”其实是三种东西</h2>
+  <div class="sub">这三种东西的成本差一个数量级，混在一起做是这个类项目最常见的死法</div>
+
+  <div class="cards3">
+    <div class="mini">
+      <div class="h"><span>A</span>对手</div>
+      <p>能坐下来跟你打一局，出牌合理、不犯蠢、有点博弈感。<br>核心难点：<b>策略 + 隐藏信息推断</b>。</p>
+    </div>
+    <div class="mini">
+      <div class="h"><span>B</span>算牌器</div>
+      <p>裴秀这种“数学将”，帮你把牌序和爵制算到最优。<br>核心难点：<b>根本没有难点，是可解问题</b>。</p>
+    </div>
+    <div class="mini">
+      <div class="h"><span>C</span>队友</div>
+      <p>身份局里补位，跟你配合、会救你、会演。<br>核心难点：<b>团队协作 + 心理博弈</b>。</p>
+    </div>
+  </div>
+
+  <p>你原话里两个诉求其实落在不同格子里：<b>“给我玩桌游的 AI”是 A，“裴秀计算太绕”是 B</b>。
+  A 是研究级难题，B 是下午就能做完的工程题。所以正确顺序是——<strong>先做 B（立刻见效），再用 B 的经验去啃 A</strong>。</p>
+
+  <div class="lead-in">
+    <div class="t">这篇调研的核心判断</div>
+    <p>不要试图“训练一个会打三国杀的模型”。三国杀这个游戏的难点不在“算得快”，而在<b>信息不完整 + 多人数非零和 + 长时程</b>——这三样恰好是深度学习最不擅长的。
+    而裴秀让你头疼的那部分，恰恰是深度学习最不擅长、但传统算法最强的：<b>确定性组合搜索</b>。</p>
+  </div>
+
+  <!-- ============ 2 ============ -->
+  <h2><span class="n">02</span>裴秀到底“绕”在哪：一次机制解剖</h2>
+  <div class="sub">先把规则写成机器能读的形式，你会发现它出奇地干净</div>
+
+  <p>移动版（修改版）裴秀，群势力 3 勾玉，2023 年 3 月上线，称号“晋图开秘”。两个技能：</p>
+
+  <div class="box">
+    <div class="t">技能原文</div>
+    <p style="margin:6px 0"><b style="color:var(--gold)">【行图】</b>锁定技。你使用牌结算结束后，记录此牌点数 <code>r</code>。
+    你使用牌时，若此牌点数 <code>d</code> 是 <code>r</code> 的约数，你摸一张牌；
+    若你有已记录的点数，你使用点数为 <code>r</code> 的倍数的牌无次数限制。</p>
+    <p style="margin:6px 0"><b style="color:var(--gold)">【爵制】</b>出牌阶段，你可以弃置至少 2 张牌，
+    然后从牌堆随机获得一张点数为 <code>x</code> 的牌（<code>x</code> = 弃置牌点数之和对 13 取余，余 0 则取 13）。无次数限制。</p>
+  </div>
+
+  <p>关键在于这两个技能的<b>触发条件只跟点数有关</b>，跟牌名、花色、目标全都无关。于是整个技能可以压缩成一句话：</p>
+
+  <div class="quote">
+    你打出的点数序列 <b>p₁ → p₂ → … → pₙ</b>，每一步的收益只取决于相邻两个数的整除关系：<br>
+    <b>pᵢ 整除 pᵢ₋₁</b>（往下走）→ 摸一张牌；<b>pᵢ₋₁ 整除 pᵢ</b>（往上走）→ 这张牌不计次数。<br>
+    两个方向同时成立，只有一种情况：<b>pᵢ = pᵢ₋₁</b>。
+  </div>
+
+  <p>这就是为什么它“绕”——不是规则复杂，是<strong>规则极简，但序列空间爆炸</strong>。人脑要在 13 个点数、
+  十几张手牌里手算出一条最优路径，还要在每一步之后重估（因为记录点数被覆盖了）。这本质上是在做一次
+  深度优先搜索，而人是靠直觉剪枝的。</p>
+
+  <h3>把它画出来，就一目了然了</h3>
+
+  <p>把 1–13 按整除关系排成一个格（数学上叫<b>整除偏序集的哈斯图</b>），裴秀的所有操作就是在这张图上走：</p>
+
+  <div class="fig">
+    <svg viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="ar" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M0,0 L7,3.5 L0,7 z" fill="#6fd3c3"/>
+        </marker>
+        <marker id="ar2" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M0,0 L7,3.5 L0,7 z" fill="#f0806e"/>
+        </marker>
+      </defs>
+
+      <!-- 普通边 -->
+      <g stroke="#26313f" stroke-width="1.4">
+        <line x1="340" y1="255" x2="118" y2="200"/>
+        <line x1="340" y1="255" x2="222" y2="200"/>
+        <line x1="340" y1="255" x2="330" y2="200"/>
+        <line x1="340" y1="255" x2="428" y2="200"/>
+        <line x1="340" y1="255" x2="522" y2="200"/>
+        <line x1="340" y1="255" x2="614" y2="200"/>
+        <line x1="118" y1="195" x2="100" y2="140"/>
+        <line x1="118" y1="195" x2="190" y2="140"/>
+        <line x1="118" y1="195" x2="330" y2="140"/>
+        <line x1="222" y1="195" x2="190" y2="140"/>
+        <line x1="222" y1="195" x2="262" y2="140"/>
+        <line x1="330" y1="195" x2="330" y2="140"/>
+        <line x1="100" y1="130" x2="90" y2="80"/>
+        <line x1="100" y1="130" x2="182" y2="80"/>
+        <line x1="190" y1="130" x2="182" y2="80"/>
+      </g>
+
+      <!-- 摸牌链 12→6→2→1 -->
+      <g stroke="#46b3a4" stroke-width="2.4" marker-end="url(#ar)" opacity="0.95">
+        <line x1="182" y1="82" x2="196" y2="122"/>
+        <line x1="186" y1="140" x2="122" y2="188"/>
+        <line x1="114" y1="203" x2="330" y2="248"/>
+      </g>
+      <!-- 连杀链 2→4→8 -->
+      <g stroke="#e0533f" stroke-width="2.4" marker-end="url(#ar2)" opacity="0.95">
+        <line x1="114" y1="188" x2="104" y2="142"/>
+        <line x1="98" y1="120" x2="90" y2="88"/>
+      </g>
+
+      <!-- 节点 -->
+      <g font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" text-anchor="middle">
+        <g>
+          <circle cx="340" cy="260" r="16" fill="#0a0e15" stroke="#d9a441" stroke-width="2"/>
+          <text x="340" y="265" fill="#d9a441">A</text>
+        </g>
+        <g fill="#e8ecf3">
+          <circle cx="118" cy="195" r="15" fill="#121822" stroke="#2d3948"/><text x="118" y="200">2</text>
+          <circle cx="222" cy="195" r="15" fill="#121822" stroke="#2d3948"/><text x="222" y="200">3</text>
+          <circle cx="330" cy="195" r="15" fill="#121822" stroke="#2d3948"/><text x="330" y="200">5</text>
+          <circle cx="428" cy="195" r="15" fill="#121822" stroke="#2d3948"/><text x="428" y="200">7</text>
+          <circle cx="522" cy="195" r="15" fill="#121822" stroke="#2d3948"/><text x="522" y="200">J</text>
+          <circle cx="614" cy="195" r="15" fill="#121822" stroke="#2d3948"/><text x="614" y="200">K</text>
+
+          <circle cx="100" cy="130" r="15" fill="#121822" stroke="#2d3948"/><text x="100" y="135">4</text>
+          <circle cx="190" cy="130" r="15" fill="#121822" stroke="#2d3948"/><text x="190" y="135">6</text>
+          <circle cx="262" cy="130" r="15" fill="#121822" stroke="#2d3948"/><text x="262" y="135">9</text>
+          <circle cx="330" cy="130" r="15" fill="#121822" stroke="#2d3948"/><text x="330" y="135">10</text>
+
+          <circle cx="90" cy="70" r="15" fill="#121822" stroke="#2d3948"/><text x="90" y="75">8</text>
+          <circle cx="182" cy="70" r="15" fill="#121822" stroke="#2d3948"/><text x="182" y="75">Q</text>
+        </g>
+      </g>
+
+      <!-- 注释 -->
+      <g font-family="-apple-system,sans-serif" font-size="11.5">
+        <text x="470" y="262" fill="#6fd3c3">▼ 往下走（约数）= 摸 1 张</text>
+        <text x="470" y="282" fill="#f0806e">▲ 往上走（倍数）= 这张牌不限次</text>
+        <text x="470" y="302" fill="#8b95a7">A 在最低点：既是万能约数，也是万能跳板</text>
+        <text x="40" y="255" fill="#5c6675">越往上 = 点数越大</text>
+      </g>
+    </svg>
+    <div class="cap">
+      整数 1–13 的整除偏序图。<b style="color:#6fd3c3">青色</b>是一条纯“摸牌”下行链 Q→6→2→A（3 张牌 3 次摸牌）；
+      <b style="color:#f0806e">红色</b>是一条纯“连杀”上行链 2→4→8（3 张杀全出）。<br>
+      实战最优解几乎都是“下到底、再跳上去”的锯齿路径。
+    </div>
+  </div>
+
+  <p>有了这张图，几条实战铁律就不是玄学了，而是<b>拓扑事实</b>：</p>
+  <ul>
+    <li><b>A 是万能枢纽</b>：任何数都能整除 1，所以出 A 必摸牌；反过来任何数都是 1 的倍数，所以从 A 起手，下一张任何牌都不限次。它是唯一一个“双向全通”的节点。</li>
+    <li><b>Q（12）扇出最大</b>：约数有 1/2/3/4/6/12 六个，是下行链的最佳起点。这是“先出最大偶数”这条经验法则的真正来源。</li>
+    <li><b>6 是上下通吃的枢纽</b>：约数 1/2/3/6，倍数 6/12，是锯齿路径最省牌的转折点。而且牌堆里三张【乐不思蜀】全是 6。</li>
+    <li><b>相等也算</b>：两张同点数的牌连着出，<b>既摸牌又不限次</b>——这是最容易被忽略的双触发。</li>
+  </ul>
+
+  <!-- ============ 3 ============ -->
+  <h2><span class="n">03</span>爵制不是“换牌”，是“点数发生器”</h2>
+  <div class="sub">这一半才是真正让手算崩溃的地方</div>
+
+  <p>很多人把爵制当成制衡（弃二换一），低估了它。<b>它的输出是“指定的点数”</b>，而不是随机牌。
+  弃牌点数之和对 13 取余，意味着你手里的任意一个子集都能映射到 1–13 的某个点数上。</p>
+
+  <p>换句话说：<strong>爵制让你可以把“没用的牌”兑换成“你需要的点数”</strong>。这是一个可控的、无次数限制的点数生成器，
+  代价是 2 张牌换 1 张的卡差。</p>
+
+  <p>于是裴秀的一个完整出牌阶段，实际上是一个这样的优化问题：</p>
+
+  <div class="box tight">
+    <p style="margin:4px 0;font-family:ui-monospace,monospace;font-size:13px;color:#8fd6c8;line-height:2">
+      给定：手牌多重集 H（点数）、当前行图记录 r<br>
+      可做：① 使用一张牌（改变 r，可能摸牌 / 不限次）<br>
+      　　　② 弃 H 中 ≥2 张 → 加入一张点数为 (sum mod 13) 的牌<br>
+      目标：最大化 (摸牌数, 可出杀数)
+    </p>
+  </div>
+
+  <p>这是一个人脑<b>结构上</b>算不动的问题，不是“不熟练”的问题。原因很具体：</p>
+  <ul>
+    <li>每发动一次爵制，手牌的点数集合就变了，<b>所有可达点数的集合必须重算</b>（子集和 mod 13，是 2ⁿ 级别的枚举）；</li>
+    <li>而可达点数变了，整条行图链的最优解也变了，<b>要重估</b>；</li>
+    <li>而链变了，哪些牌算“废牌”也变了——<b>这是个循环依赖</b>。</li>
+  </ul>
+
+  <p>人只能靠“约数表 + 经验”做局部近似。但这个问题<b>状态空间小到可以精确穷举</b>：
+  手牌 ≤ 20 张，按 (点数, 是否杀) 分桶后，状态数上界约 2¹⁵ × 14 × 2 ≈ 90 万，
+  记忆化搜索在浏览器里跑一次不到半秒。</p>
+
+  <div class="lead-in">
+    <div class="t">这就是答案</div>
+    <p>裴秀不需要“训练”。它需要的是<b>一个精确求解器</b>。90 万个状态全部枚举一遍，得到的解是<b>数学上的最优解</b>，
+    不是“学出来的近似”——而且它还能把每一步的理由告诉你（这一步为什么摸牌、为什么这张牌不限次）。</p>
+    <p>可解释性这一条，任何神经网络都做不到，但对“我想学会怎么玩裴秀”这个需求来说，恰恰是最有价值的。</p>
+  </div>
+
+  <!-- ============ 4 ============ -->
+  <h2><span class="n">04</span>那“陪我打”的那部分呢：生态盘点</h2>
+  <div class="sub">好消息是有现成引擎，坏消息是没有现成的强 AI</div>
+
+  <h3>能用的开源引擎</h3>
+  <table>
+    <thead><tr><th>项目</th><th>技术栈</th><th>能给你什么</th><th>坑</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>无名杀<br><span style="font-weight:400;color:var(--dim);font-size:12px">libnoname/noname</span></td>
+        <td>JS / ES6<br>GPLv3</td>
+        <td>2013 年至今最完整的开源三国杀：上千武将、身份/国战/斗地主等几十种模式、自带 AI、有 WebSocket 联机服务。<b>规则引擎这块基本不用自己写</b>。</td>
+        <td>AI 是手写启发式，没有搜索；代码量大、结构松散，二次开发要读很久。</td>
+      </tr>
+      <tr>
+        <td>wzk1015/sanguosha</td>
+        <td>Java<br>1w+ 行</td>
+        <td>文字版，代码结构比无名杀干净，适合<b>读规则实现</b>、抄状态机设计。</td>
+        <td>武将少，没有现代 AI，不能直接当对战平台。</td>
+      </tr>
+      <tr>
+        <td>官方人机</td>
+        <td>闭源</td>
+        <td>2024 年后明显变强：会集火残血、会算距离、优先拆装备。</td>
+        <td>不可调用、不可改。只能当“水平参照物”。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>学术现状：三国杀基本是空白</h3>
+  <p>这点值得说清楚，因为它直接决定了你的策略：</p>
+  <table>
+    <thead><tr><th>游戏</th><th>代表工作</th><th>三国杀能直接借鉴吗</th></tr></thead>
+    <tbody>
+      <tr><td>斗地主</td><td>DouZero（深度蒙特卡洛 + 自博弈）</td><td><span class="tag mid">部分</span> 2 人零和、动作空间结构相似，但三国杀有技能和多人。</td></tr>
+      <tr><td>麻将</td><td>Suphx（微软，4 人不完全信息）</td><td><span class="tag mid">部分</span> 多人 + 隐藏手牌，思路接近，但麻将是固定轮次无技能。</td></tr>
+      <tr><td>德州扑克</td><td>Libratus / Pluribus / ReBeL</td><td><span class="tag ok">方法论</span> 非完美信息的“反事实 regret + 子博弈求解”是通用框架。</td></tr>
+      <tr><td><b>三国杀</b></td><td><b>没有公开强基线</b></td><td><span class="tag bad">空白</span> 连计算机博弈大赛都没有设这个赛道。</td></tr>
+    </tbody>
+  </table>
+
+  <p>空白意味着两件事：<b>没有 SOTA 可抄</b>，但也意味着<b>门槛极低</b>——你做出一个像样的东西，就是这个小圈子里最好的。
+  对个人项目来说，这其实是好事。</p>
+
+  <!-- ============ 5 ============ -->
+  <h2><span class="n">05</span>四条路线，和它们各自的真实成本</h2>
+  <div class="sub">没有一条是“训个模型就完事”</div>
+
+  <table>
+    <thead><tr><th>路线</th><th>做法</th><th>能到什么水平</th><th>成本</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>① 改造无名杀 AI</td>
+        <td>给它现有的启发式打补丁：写武将的 <code>ai</code> 回调、加一层评估函数</td>
+        <td><span class="tag ok">能用</span> 比官方人机略强，不会犯低级错</td>
+        <td>低。一周级别，纯 JS</td>
+      </tr>
+      <tr>
+        <td>② 搜索（ISMCTS）</td>
+        <td>信息集蒙特卡洛树搜索 + 对手手牌采样（determinization）</td>
+        <td><span class="tag ok">强</span> 1v1 / 2v2 能明显超过人类休闲水平</td>
+        <td>中。要先把引擎改造成“可快速推演”的形式</td>
+      </tr>
+      <tr>
+        <td>③ 深度 RL 自博弈</td>
+        <td>DouZero 式，状态编码 + 价值网络 + 自对弈</td>
+        <td><span class="tag mid">看规模</span> 1v1 可行；8 人身份局极难</td>
+        <td>高。要 GPU 预算 + 能每秒跑上千局的引擎</td>
+      </tr>
+      <tr>
+        <td>④ LLM Agent</td>
+        <td>引擎做裁判和合法动作生成，LLM 只负责“选哪个”和“说人话”</td>
+        <td><span class="tag mid">参差</span> 大局观和演技好，算数和记牌很差</td>
+        <td>低到中。但必须把可计算的部分外包出去</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>对你（想自己造、喜欢硬核、不想碰大路货）来说，我推荐的组合是
+  <strong>② 打底 + ④ 做外壳</strong>：搜索负责“不出错”，LLM 负责“像个活人”。
+  但前提是——<b>先有一个能把状态和合法动作暴露出来的引擎接口</b>，这是所有路线共同的前置条件。</p>
+
+  <!-- ============ 6 ============ -->
+  <h2><span class="n">06</span>为什么“直接训一个 8 人身份局 AI”大概率会死</h2>
+  <div class="sub">五个坑，每一个都足够让项目卡死</div>
+
+  <div class="box">
+    <div class="pit"><div class="num">1</div><div class="b"><b>动作空间不是“选一张牌”</b>
+      <p>一次决策是 (用哪张牌, 指定哪些目标, 是否发动技能, 弃哪些牌) 的<b>笛卡尔积</b>。裴秀一次爵制就能产生 2ⁿ 种弃牌组合。这个空间比围棋的 361 个落点大得多，而且是变长的。</p></div></div>
+
+    <div class="pit"><div class="num">2</div><div class="b"><b>它不是零和博弈</b>
+      <p>内奸的存在让“胜率”不是一个标量：主公赢、反贼赢、内奸赢是三种结局，中间还夹着“我先活下来”。DouZero 那套“零和 + 单一胜负”的假设直接失效，奖励函数设计会折磨你很久。</p></div></div>
+
+    <div class="pit"><div class="num">3</div><div class="b"><b>隐藏信息是双重嵌套的</b>
+      <p>不仅要猜手牌，还要猜<b>身份</b>。身份不是牌，是根据行为推断出来的——这需要一个 belief state（信念状态），而 belief 的维度是“其他 7 个人 × 4 种身份”的组合。</p></div></div>
+
+    <div class="pit"><div class="num">4</div><div class="b"><b>信用分配跨度太长</b>
+      <p>“第二轮留的那张桃救了主公”这种因果关系，中间隔了几十步和几百次随机。RL 在这种长时程上的信号极其稀疏。</p></div></div>
+
+    <div class="pit"><div class="num">5</div><div class="b"><b>引擎跑不动自博弈</b>
+      <p>自博弈需要每秒上千局。无名杀是浏览器引擎，带着动画、UI、异步事件链。要训必须先把它剥成 headless 的纯逻辑核心——<b>这一步的工作量就超过“训模型”本身</b>。</p></div></div>
+  </div>
+
+  <p>所以我的建议很明确：<strong>想训，就从 1v1 单挑开始训</strong>。1v1 是零和、2 人、身份公开、动作空间可控，
+  DouZero 那一套能直接搬。训出来能打，再谈 2v2，再谈身份局。</p>
+
+  <!-- ============ 7 ============ -->
+  <h2><span class="n">07</span>关键判断：什么时候该“训练”，什么时候该“求解”</h2>
+  <div class="sub">这一节是整篇调研最想让你带走的东西</div>
+
+  <p>你现在的直觉是“训练一个 AI”。但对三国杀这种游戏，<b>把它拆成三层</b>，每层用不同的工具，成功率会高一个数量级：</p>
+
+  <table>
+    <thead><tr><th>层次</th><th>典型问题</th><th>该用什么</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>确定性计算层</td>
+        <td>裴秀怎么排序？爵制换哪张？还剩几张桃？距离够不够？</td>
+        <td><span class="tag ok">求解器 / 搜索</span> 精确、可解释、零数据</td>
+      </tr>
+      <tr>
+        <td>不完全信息策略层</td>
+        <td>他是不是反？该不该跳忠？这张无懈要不要打？</td>
+        <td><span class="tag mid">搜索 + 学习</span> belief state、对手建模</td>
+      </tr>
+      <tr>
+        <td>社交表演层</td>
+        <td>怎么说话像个人？怎么演忠臣？怎么挑衅？</td>
+        <td><span class="tag mid">LLM</span> 天然擅长，但别让它算数</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>把这三层混在一起训一个端到端模型，就是这类项目最经典的死法：
+  <b>模型在“算牌”上永远不如一行 DP，在“说话”上永远不如直接调 LLM，最后两头不讨好。</b></p>
+
+  <p>而裴秀这个案例，正好是“确定性计算层”的教科书样本——
+  <strong>你被它难住，不是因为你不会玩，是因为你在用人脑做本该交给程序做的穷举。</strong></p>
+
+  <!-- ============ 8 ============ -->
+  <h2><span class="n">08</span>给你的落地路径</h2>
+  <div class="sub">四个阶段，每个阶段都有可验证的产出</div>
+
+  <div class="box">
+    <div class="stage done">
+      <div class="badge"><div class="p">P1</div><div class="c">✓</div></div>
+      <div class="b"><b>裴秀求解器（已完成）</b>
+        <p>输入手牌 → 输出最优出牌顺序 + 爵制建议。纯算法、零训练、可解释。打牌时开着它，一边用一边对照，两周内你对裴秀的理解会超过 99% 的玩家。</p></div>
+    </div>
+
+    <div class="stage">
+      <div class="badge"><div class="p">P2</div><div class="c">2</div></div>
+      <div class="b"><b>把求解器塞进无名杀</b>
+        <p>无名杀每个技能都能带一个 <code>ai</code> 回调（<code>chooseTarget</code> 等函数的第 2 个参数）。把行图/爵制的决策挂上去，
+        AI 打裴秀就不会再犯蠢。这是<b>最小改动、最大收益</b>的一步，也是你第一次让“AI 真的会玩某个武将”。</p></div>
+    </div>
+
+    <div class="stage">
+      <div class="badge"><div class="p">P3</div><div class="c">3</div></div>
+      <div class="b"><b>做一个外部 bot，通过联机协议接进来</b>
+        <p>无名杀自带 WebSocket 联机服务（<code>@noname/server</code>）。写一个客户端机器人坐进牌桌，就能真正“陪你打”。
+        这时候你才有一个可以随便换大脑的对手：今天挂启发式，明天挂 ISMCTS，后天挂 LLM。</p></div>
+    </div>
+
+    <div class="stage">
+      <div class="badge"><div class="p">P4</div><div class="c">4</div></div>
+      <div class="b"><b>（可选，研究向）1v1 单挑自博弈</b>
+        <p>把引擎剥成 headless 纯逻辑，做状态编码，用 DouZero 的深度蒙特卡洛训 1v1。这是唯一一条“训练”真正划算的路，
+        而且做出来是可发表的规模。</p></div>
+    </div>
+  </div>
+
+  <p><b>P1 已经给你了，P2 是最值得先做的下一步。</b>因为它一次性解决两个问题：
+  你得到了一个“会玩裴秀的 AI”，同时你把无名杀的技能 AI 接口摸熟了——那是后面所有工作的地基。</p>
+
+  <!-- ============ 9 ============ -->
+  <h2><span class="n">09</span>几个容易踩的坑</h2>
+
+  <ul>
+    <li><b>版本差异</b>：裴秀的【行图】有原版和修改版两套。原版是“记录点数”，修改版明确是“<b>上一张牌</b>的点数”。移动版现行是修改版，两者在连招上差别很大。用工具前先确认你玩的服是哪一版。</li>
+    <li><b>行图是锁定技</b>：它不可选，回合外使用【闪】【无懈】也会触发。所以<b>回合结束前最后一张牌的点数很关键</b>——留一张约数丰富的点数（比如 6 或 Q）在场上，回合外就更容易摸牌。</li>
+    <li><b>别为了摸牌放弃击杀</b>：摸牌是过程，赢才是目的。攻略里那句“一轮摸两张就算过关”是对的——过牌链的收益边际递减很快。</li>
+    <li><b>GPLv3</b>：无名杀是 GPLv3。自己玩随便改，但如果你要分发衍生作品，必须同样开源。想闭源就只能自己写引擎。</li>
+    <li><b>“随机获得”的边界</b>：爵制换到的是<b>该点数下随机一张牌</b>——点数确定，牌名不确定。所以它适合“我需要一个 6”，不适合“我需要一张乐不思蜀”。</li>
+  </ul>
+
+  <!-- ============ end ============ -->
+  <div class="end">
+    <h3>如果只能记住一句话</h3>
+    <p>你被裴秀难住，不是因为它需要 AI，而是因为它需要<b>穷举</b>——而穷举是程序的事，不是脑子的事。
+    先把手算的部分外包给求解器，你才有精力去思考真正难的那层：<b>什么时候该打、该打谁、该不该信他</b>。
+    那才是 AI 真正值得训练的地方。</p>
+  </div>
+
+  <div class="foot">
+    调研基于公开资料与实机规则整理：裴秀技能以移动版修改版为准（群·3 勾玉，2023-03 上线）；无名杀项目信息来自其开源仓库与社区文档；
+    学术部分参照 DouZero / Suphx / ReBeL / Libratus 的公开方法。配套工具《裴秀·行图求解器》为本地单文件网页，纯前端计算，不联网。
+  </div>
+
+</div>
+</body>
+</html>

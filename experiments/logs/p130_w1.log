@@ -1,0 +1,8 @@
+[w1] 12500/62500 loss=0.0002 25.8 局/秒 buf=12500
+[w1] 25000/62500 loss=0.0002 29.6 局/秒 buf=25000
+[w1] ckpt D:\work buddy\2026-10-27-17-32-18\engine\output\p130_w1_ckpt25000.pt
+[w1] 37500/62500 loss=0.0000 30.8 局/秒 buf=37500
+[w1] 50000/62500 loss=0.0002 30.0 局/秒 buf=50000
+[w1] 62500/62500 loss=0.0077 29.4 局/秒 buf=50000
+[w1] ckpt D:\work buddy\2026-10-27-17-32-18\engine\output\p130_w1_ckpt62500.pt
+[w1] done 62500 局 dist={'fan': 42481, 'zhu': 20019} saved

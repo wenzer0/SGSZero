@@ -1,0 +1,25 @@
+{
+  "vocab_size": 556,
+  "records": 69353,
+  "train_games": 834,
+  "val_games": 43,
+  "dropped_too_long": 0,
+  "unk_rate": 3.8e-05,
+  "state_len_avg": 66.6,
+  "state_len_p50": 70,
+  "state_len_p95": 95,
+  "state_len_max": 146,
+  "by_kind": {
+    "chooseToUse": 48516,
+    "chooseBool": 4789,
+    "chooseToDiscard": 4712,
+    "chooseControl": 3602,
+    "chooseToRespond": 3145,
+    "chooseTarget": 2442,
+    "chooseCard": 1139,
+    "chooseButton": 653,
+    "chooseCardButton": 190,
+    "chooseCardTarget": 124,
+    "chooseDrawRecover": 41
+  }
+}

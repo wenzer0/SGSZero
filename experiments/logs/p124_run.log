@@ -1,0 +1,152 @@
+[bc] 加载 dataset...
+[bc] ep20 loss=1.8424
+[bc] ep40 loss=1.6889
+[bc] ep60 loss=1.6591
+[bc] ep80 loss=1.6470
+[bc] ep100 loss=1.6419
+[bc] ep120 loss=1.6396
+[bc] train acc=0.4564 k=47 vocab=44
+[cdp] connected
+
+===== 臂 A：纯在线 RL（无 BC）=====
+[A train 1/10] started=True done=True vic=True inj=10 38.7s
+[A train 2/10] started=True done=False vic=None inj=3 53.6s
+[A train 3/10] started=True done=False vic=None inj=0 103.4s
+[A train 4/10] started=True done=True vic=True inj=25 71.3s
+[A train 5/10] started=True done=False vic=None inj=0 180.3s
+[A train 6/10] started=True done=True vic=None inj=0 85.3s
+[A train 7/10] started=True done=True vic=True inj=46 83.2s
+[A train 8/10] started=True done=True vic=False inj=10 25.4s
+[A train 9/10] started=True done=True vic=False inj=0 33.8s
+[A train 10/10] started=True done=True vic=False inj=9 30.3s
+[A eval 1/30] seed=950000 started=True done=True vic=True
+[A eval 2/30] seed=950001 started=True done=False vic=None
+[A eval 3/30] seed=950002 started=True done=True vic=True
+[A eval 4/30] seed=950003 started=True done=True vic=None
+[A eval 5/30] seed=950004 started=True done=True vic=None
+[A eval 6/30] seed=950005 started=True done=True vic=False
+[A eval 7/30] seed=950006 started=True done=True vic=True
+[A eval 8/30] seed=950007 started=True done=True vic=False
+[A eval 9/30] seed=950008 started=True done=True vic=False
+[A eval 10/30] seed=950009 started=True done=True vic=None
+[A eval 11/30] seed=950010 started=True done=True vic=None
+[A eval 12/30] seed=950011 started=True done=True vic=False
+[A eval 13/30] seed=950012 started=True done=False vic=None
+[A eval 14/30] seed=950013 started=True done=True vic=None
+[A eval 15/30] seed=950014 started=True done=True vic=False
+[A eval 16/30] seed=950015 started=True done=True vic=False
+[A eval 17/30] seed=950016 started=True done=True vic=None
+[A eval 18/30] seed=950017 started=True done=True vic=True
+[A eval 19/30] seed=950018 started=True done=True vic=False
+[A eval 20/30] seed=950019 started=True done=False vic=None
+[A eval 21/30] seed=950020 started=True done=True vic=True
+[A eval 22/30] seed=950021 started=True done=True vic=True
+[A eval 23/30] seed=950022 started=True done=True vic=False
+[A eval 24/30] seed=950023 started=True done=True vic=False
+[A eval 25/30] seed=950024 started=True done=True vic=False
+[A eval 26/30] seed=950025 started=True done=True vic=None
+[A eval 27/30] seed=950026 started=True done=True vic=True
+[A eval 28/30] seed=950027 started=True done=True vic=True
+[A eval 29/30] seed=950028 started=True done=True vic=False
+[A eval 30/30] seed=950029 started=True done=True vic=False
+
+===== 臂 C：仅 BC（不精调）=====
+[C eval 1/30] seed=950000 started=True done=True vic=True
+[C eval 2/30] seed=950001 started=True done=False vic=None
+[C eval 3/30] seed=950002 started=True done=True vic=False
+[C eval 4/30] seed=950003 started=True done=True vic=True
+[C eval 5/30] seed=950004 started=True done=True vic=False
+[C eval 6/30] seed=950005 started=True done=True vic=False
+[C eval 7/30] seed=950006 started=True done=True vic=False
+[C eval 8/30] seed=950007 started=True done=True vic=False
+[C eval 9/30] seed=950008 started=True done=True vic=None
+[C eval 10/30] seed=950009 started=True done=True vic=False
+[C eval 11/30] seed=950010 started=True done=True vic=False
+[C eval 12/30] seed=950011 started=True done=True vic=True
+[C eval 13/30] seed=950012 started=True done=True vic=False
+[C eval 14/30] seed=950013 started=True done=False vic=None
+[C eval 15/30] seed=950014 started=True done=True vic=False
+[C eval 16/30] seed=950015 started=True done=True vic=False
+[C eval 17/30] seed=950016 started=True done=True vic=None
+[C eval 18/30] seed=950017 started=True done=True vic=False
+[C eval 19/30] seed=950018 started=True done=True vic=True
+[C eval 20/30] seed=950019 started=True done=True vic=True
+[C eval 21/30] seed=950020 started=True done=False vic=None
+[C eval 22/30] seed=950021 started=True done=True vic=False
+[C eval 23/30] seed=950022 started=True done=True vic=False
+[C eval 24/30] seed=950023 started=True done=True vic=False
+[C eval 25/30] seed=950024 started=True done=True vic=True
+[C eval 26/30] seed=950025 started=True done=True vic=False
+[C eval 27/30] seed=950026 started=True done=False vic=None
+[C eval 28/30] seed=950027 started=True done=True vic=True
+[C eval 29/30] seed=950028 started=True done=True vic=False
+[C eval 30/30] seed=950029 started=True done=True vic=False
+
+===== 臂 B：BC + 在线 RL 精调 =====
+[B train 1/10] started=True done=True vic=None inj=0 115.9s
+[B train 2/10] started=True done=True vic=None inj=0 124.3s
+[B train 3/10] started=True done=True vic=True inj=16 49.5s
+[B train 4/10] started=True done=True vic=True inj=21 67.2s
+[B train 5/10] started=True done=True vic=True inj=5 11.3s
+[B train 6/10] started=True done=True vic=False inj=8 16.3s
+[B train 7/10] started=True done=True vic=False inj=25 64.3s
+[B train 8/10] started=True done=True vic=False inj=7 32.5s
+[B train 9/10] started=True done=True vic=True inj=12 32.5s
+[B train 10/10] started=True done=False vic=None inj=0 99.6s
+[B eval 1/30] seed=950000 started=True done=True vic=True
+[B eval 2/30] seed=950001 started=True done=True vic=False
+[B eval 3/30] seed=950002 started=True done=True vic=False
+[B eval 4/30] seed=950003 started=True done=True vic=True
+[B eval 5/30] seed=950004 started=True done=True vic=False
+[B eval 6/30] seed=950005 started=True done=True vic=False
+[B eval 7/30] seed=950006 started=True done=True vic=False
+[B eval 8/30] seed=950007 started=True done=True vic=False
+Traceback (most recent call last):
+  File "D:\work buddy\2026-10-27-17-32-18\.venv\Lib\site-packages\websocket\_socket.py", line 127, in recv
+    bytes_ = _recv()
+  File "D:\work buddy\2026-10-27-17-32-18\.venv\Lib\site-packages\websocket\_socket.py", line 99, in _recv
+    return sock.recv(bufsize)
+           ~~~~~~~~~^^^^^^^^^
+TimeoutError: timed out
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\work buddy\2026-10-27-17-32-18\engine\p124_bc_rl.py", line 476, in <module>
+    main()
+    ~~~~^^
+  File "D:\work buddy\2026-10-27-17-32-18\engine\p124_bc_rl.py", line 422, in main
+    rowsB = eval_arm('B', B, eval_seeds)
+  File "D:\work buddy\2026-10-27-17-32-18\engine\p124_bc_rl.py", line 383, in eval_arm
+    ep = play_episode(cdp, wjs, vocab_js, s, explore=False)
+  File "D:\work buddy\2026-10-27-17-32-18\engine\p124_bc_rl.py", line 191, in play_episode
+    cdp.evl(AUTO_FN)
+    ~~~~~~~^^^^^^^^^
+  File "D:\work buddy\2026-10-27-17-32-18\engine\p124_bc_rl.py", line 69, in evl
+    r = self.send('Runtime.evaluate', {'expression': expr, 'returnByValue': True})
+  File "D:\work buddy\2026-10-27-17-32-18\engine\p124_bc_rl.py", line 64, in send
+    msg = json.loads(self.ws.recv())
+                     ~~~~~~~~~~~~^^
+  File "D:\work buddy\2026-10-27-17-32-18\.venv\Lib\site-packages\websocket\_core.py", line 429, in recv
+    opcode, data = self.recv_data()
+                   ~~~~~~~~~~~~~~^^
+  File "D:\work buddy\2026-10-27-17-32-18\.venv\Lib\site-packages\websocket\_core.py", line 457, in recv_data
+    opcode, frame = self.recv_data_frame(control_frame)
+                    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "D:\work buddy\2026-10-27-17-32-18\.venv\Lib\site-packages\websocket\_core.py", line 478, in recv_data_frame
+    frame = self.recv_frame()
+  File "D:\work buddy\2026-10-27-17-32-18\.venv\Lib\site-packages\websocket\_core.py", line 515, in recv_frame
+    return self.frame_buffer.recv_frame()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "D:\work buddy\2026-10-27-17-32-18\.venv\Lib\site-packages\websocket\_abnf.py", line 377, in recv_frame
+    self.recv_header()
+    ~~~~~~~~~~~~~~~~^^
+  File "D:\work buddy\2026-10-27-17-32-18\.venv\Lib\site-packages\websocket\_abnf.py", line 331, in recv_header
+    header = self.recv_strict(2)
+  File "D:\work buddy\2026-10-27-17-32-18\.venv\Lib\site-packages\websocket\_abnf.py", line 420, in recv_strict
+    bytes_ = self.recv(min(16384, shortage))
+  File "D:\work buddy\2026-10-27-17-32-18\.venv\Lib\site-packages\websocket\_core.py", line 645, in _recv
+    return recv(self.sock, bufsize)
+  File "D:\work buddy\2026-10-27-17-32-18\.venv\Lib\site-packages\websocket\_socket.py", line 129, in recv
+    raise WebSocketTimeoutException("Connection timed out")
+websocket._exceptions.WebSocketTimeoutException: Connection timed out

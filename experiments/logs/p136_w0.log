@@ -1,0 +1,11 @@
+[shape自证] {"stateDim": 45, "histEmb": 16, "histHid": 32, "histSeqLen": 5, "stateVecOut": [77], "expected": 77, "qOut": [2], "noMeanPooling": true, "lstm": "nn.LSTM(16,32,batch_first=True)", "note": "历史序列进 LSTM 取末隐；无 mean 池化"}
+[w0] 25000/150000 loss=0.5961 28.6 局/秒 buf=25000
+[w0] ckpt D:\work buddy\2026-10-27-17-32-18\engine\output\p136_w0_ckpt25000.pt
+[w0] 50000/150000 loss=0.4346 25.8 局/秒 buf=50000
+[w0] 75000/150000 loss=0.5817 22.5 局/秒 buf=50000
+[w0] ckpt D:\work buddy\2026-10-27-17-32-18\engine\output\p136_w0_ckpt75000.pt
+[w0] 100000/150000 loss=0.5547 20.3 局/秒 buf=50000
+[w0] 125000/150000 loss=0.3391 19.4 局/秒 buf=50000
+[w0] 150000/150000 loss=0.3491 18.6 局/秒 buf=50000
+[w0] ckpt D:\work buddy\2026-10-27-17-32-18\engine\output\p136_w0_ckpt150000.pt
+[w0] done 150000 局 dist={'zhu': 89607, 'fan': 60393}
